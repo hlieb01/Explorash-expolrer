@@ -53,9 +53,9 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
     }
     Column(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Privileged access", style = MaterialTheme.typography.headlineSmall)
-        StatusCard("Shizuku", when {
+        StatusCard("Shizuku · ADB/shell (не Root)", when {
             !shizukuRunning -> "Unavailable"
-            shizukuGranted -> "Ready (shell identity, not root)"
+            shizukuGranted -> "Ready (ADB shell identity; Root не предоставляется)"
             else -> "Available; permission required"
         })
         StatusCard("Root (libsu)", when (rootAvailable) {
@@ -91,7 +91,7 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
             })
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Text("Shizuku shell identity is not root. Access to Android/data and Android/obb is not guaranteed.", style = MaterialTheme.typography.bodySmall)
+        Text("Shizuku использует ADB/shell-идентификатор, а не Root. Доступ к Android/data и Android/obb не гарантирован.", style = MaterialTheme.typography.bodySmall)
     }
 }
 

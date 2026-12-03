@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
 private const val TERMUX_PACKAGE = "com.termux"
 private const val TERMUX_RUN_COMMAND_SERVICE = "com.termux.app.RunCommandService"
 private const val ACTION_RUN_COMMAND = "com.termux.RUN_COMMAND"
+private const val TERMUX_RUN_COMMAND_PERMISSION = "com.termux.permission.RUN_COMMAND"
 private const val EXTRA_COMMAND_PATH = "com.termux.RUN_COMMAND_PATH"
 private const val EXTRA_ARGUMENTS = "com.termux.RUN_COMMAND_ARGUMENTS"
 private const val EXTRA_WORKDIR = "com.termux.RUN_COMMAND_WORKDIR"
@@ -109,11 +113,41 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
     val result by TermuxResultStore.state.collectAsState()
     var command by remember { mutableStateOf("") }
     var dialogProblem by remember { mutableStateOf<TermuxProblem?>(null) }
+    var pendingCommand by remember { mutableStateOf<String?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val queuedCommand = pendingCommand
+        pendingCommand = null
+        if (granted && !queuedCommand.isNullOrBlank()) {
+            val issue = dispatchOneShotToTermux(context, queuedCommand)
+            if (issue != null) dialogProblem = issue
+        } else if (!granted) {
+            TermuxResultStore.fail(TermuxProblem.RUN_COMMAND_PERMISSION)
+            dialogProblem = TermuxProblem.RUN_COMMAND_PERMISSION
+        }
+    }
+
+    fun launchCommand(rawCommand: String) {
+        if (rawCommand.isBlank()) return
+        if (!isTermuxInstalled(context)) {
+            TermuxResultStore.fail(TermuxProblem.APP_MISSING)
+            dialogProblem = TermuxProblem.APP_MISSING
+            return
+        }
+        if (context.checkSelfPermission(TERMUX_RUN_COMMAND_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
+            pendingCommand = rawCommand.trim()
+            permissionLauncher.launch(TERMUX_RUN_COMMAND_PERMISSION)
+            return
+        }
+        val issue = dispatchOneShotToTermux(context, rawCommand)
+        if (issue != null) dialogProblem = issue
+    }
 
     // A finite, one-shot integration smoke test every time this screen is opened.
     LaunchedEffect(Unit) {
-        val issue = dispatchOneShotToTermux(context, "ls /sdcard")
-        if (issue != null) dialogProblem = issue
+        launchCommand("ls /sdcard")
     }
 
     LaunchedEffect(result.problem) {
@@ -146,13 +180,9 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
 
         Button(
             onClick = {
-                val issue = dispatchOneShotToTermux(context, command)
-                if (issue == null) {
-                    // Clear the submitted line. Result remains visible until the next run.
-                    command = ""
-                } else {
-                    dialogProblem = issue
-                }
+                launchCommand(command)
+                // Clear the submitted line; if permission is needed the command is queued in memory.
+                command = ""
             },
             enabled = command.isNotBlank() && !result.running,
             modifier = Modifier.fillMaxWidth(),
@@ -214,6 +244,13 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
             problem = issue,
             details = result.error,
             onDismiss = { dialogProblem = null },
+            onOpenSettings = {
+                val settingsIntent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}"),
+                )
+                runCatching { context.startActivity(settingsIntent) }
+            },
             onOpenUrl = { url ->
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             },
@@ -226,15 +263,9 @@ private fun dispatchOneShotToTermux(context: Context, rawCommand: String): Termu
     val command = rawCommand.trim()
     if (command.isEmpty()) return null
 
-    val installed = try {
-        context.packageManager.getApplicationInfo(TERMUX_PACKAGE, 0)
-        true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
-    }
-    if (!installed) return TermuxProblem.APP_MISSING
+    if (!isTermuxInstalled(context)) return TermuxProblem.APP_MISSING
 
-    if (context.checkSelfPermission("com.termux.permission.RUN_COMMAND") != PackageManager.PERMISSION_GRANTED) {
+    if (context.checkSelfPermission(TERMUX_RUN_COMMAND_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
         return TermuxProblem.RUN_COMMAND_PERMISSION
     }
 
@@ -276,11 +307,19 @@ private fun dispatchOneShotToTermux(context: Context, rawCommand: String): Termu
     }
 }
 
+private fun isTermuxInstalled(context: Context): Boolean = try {
+        context.packageManager.getApplicationInfo(TERMUX_PACKAGE, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
 @Composable
 private fun TermuxSetupDialog(
     problem: TermuxProblem,
     details: String?,
     onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
     val title = when (problem) {
@@ -309,17 +348,26 @@ private fun TermuxSetupDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onOpenUrl("https://f-droid.org/packages/com.termux/") }) {
-                Text("F-Droid")
+            when (problem) {
+                TermuxProblem.RUN_COMMAND_PERMISSION -> TextButton(onClick = {
+                    onDismiss()
+                    onOpenSettings()
+                }) { Text("Настройки Explorash") }
+                TermuxProblem.APP_MISSING -> TextButton(onClick = {
+                    onOpenUrl("https://f-droid.org/packages/com.termux/")
+                }) { Text("F-Droid") }
+                else -> TextButton(onClick = onDismiss) { Text("Закрыть") }
             }
         },
-        dismissButton = {
-            Row {
-                TextButton(onClick = { onOpenUrl("https://github.com/termux/termux-app/releases") }) {
-                    Text("GitHub")
+        dismissButton = if (problem == TermuxProblem.APP_MISSING) {
+            {
+                Row {
+                    TextButton(onClick = { onOpenUrl("https://github.com/termux/termux-app/releases") }) {
+                        Text("GitHub")
+                    }
+                    TextButton(onClick = onDismiss) { Text("Закрыть") }
                 }
-                TextButton(onClick = onDismiss) { Text("Закрыть") }
             }
-        },
+        } else null,
     )
 }

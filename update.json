@@ -1,6 +1,6 @@
 {
-  "version_code": 2,
-  "version_name": "0.2.0-beta.1",
-  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.2.0-beta.1/Explorash-0.2.0-beta.1-debug.apk",
-  "changelog": "Explorash Beta 1: theme selection (Classic Cyan, AMOLED Dark, Material You); live file operations and long-press actions; internal text, image and background audio viewers; optional Shizuku and Root filesystem backends; explicit LAN FTP sharing; and update checking with DownloadManager and Android package-installer handoff. This is a debug-signed Beta; see the README for compatibility and security limitations."
+  "version_code": 3,
+  "version_name": "0.3.0-beta",
+  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.3.0-beta/Explorash-0.3.0-beta-debug.apk",
+  "changelog": "Explorash 0.3.0-beta: вкладки Storage, Console, FTP и Safe; несколько Storage/Console вкладок; редактор с подсветкой JSON/XML/Kotlin/HTML; просмотр и ограниченное извлечение ZIP/RAR; SQL только для чтения; PDF/DOCX/XLSX/PPTX во внешнем приложении. Shizuku обозначен как ADB/shell, отдельно от Root. Для Termux добавлен системный запрос RUN_COMMAND. Исправлено создание файла пользователей FTP перед запуском сервера. Safe не шифруется отдельно. Debug Beta; см. README.md."
 }

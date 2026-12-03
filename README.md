@@ -1,55 +1,38 @@
-# Explorash — Android file manager Beta
+# Explorash — Android-файловый менеджер Beta
 
-**Version:** `0.2.0-beta.1` (`versionCode 2`). This is a source release and debug build for testing. The APK compiles successfully but has not been exercised on a physical Android device.
+**Версия:** `0.3.0-beta` (`versionCode 3`). Это отладочная сборка для тестирования; физическое устройство не использовалось для проверки новых функций. Приложение написано на Kotlin и Jetpack Compose. `compileSdk` и `targetSdk` остаются на API 35, `minSdk` — 30.
 
-Explorash is a Kotlin and Jetpack Compose file manager for Android 11+ that uses `MANAGE_EXTERNAL_STORAGE` and direct `java.io.File` access where Android permits it. The project intentionally keeps `compileSdk = 35` and `targetSdk = 35`.
+## Возможности
 
-## Beta features
+- **Рабочие вкладки:** вместо нижней панели — верхняя прокручиваемая строка вкладок и свайп между рабочими пространствами. Через `+` открываются Storage, Console, FTP и Safe; вкладки Storage и Console можно открывать несколько раз и закрывать независимо.
+- **Проводник:** реальные файлы, хлебные крошки и создание, открытие, переименование, копирование, перемещение, удаление и свойства. В меню долгого нажатия доступны открытие как текста/кода, просмотр и извлечение архива и открытие внешним приложением.
+- **Редактор:** `.txt`, `.md`, `.json`, `.xml`, `.kt`, `.html`, `.sql`; моноширинный ввод и базовая подсветка JSON/XML/Kotlin/HTML. Максимальный размер текста — 8 МиБ.
+- **Архивы:** просмотр списка содержимого ZIP и RAR, извлечение в текущую папку или введённый путь. ZIP/RAR-пути проверяются от выхода из выбранной папки; символические ссылки и перезапись существующих файлов запрещены. Ограничение — 512 МиБ на файл и 2 ГиБ на одну операцию извлечения. Парольные архивы пока не поддерживаются.
+- **SQL Client:** открывает `.db`, `.sqlite` и `.sqlite3` в режиме только чтения; разрешены `SELECT`, `WITH` и `PRAGMA`, вывод ограничен 500 строками.
+- **Внешние документы:** PDF, DOCX, XLSX и PPTX передаются через `Intent.ACTION_VIEW` приложению, выбранному пользователем. Нативные движки просмотра не включены; может потребоваться установить совместимое приложение.
+- **Медиа:** изображения PNG/JPG/JPEG/WEBP отображаются с масштабированием, панорамированием и двойным нажатием; MP3/WAV/OGG воспроизводятся Media3. Остальные типы, включая `.cdr`, предлагаются внешним приложениям.
+- **Темы и доступ:** Classic Cyan, AMOLED Dark и Material You; Root через libsu и Shizuku как отдельный ADB/shell backend (Shizuku не является Root); обмен через FTP запускается только вручную.
+- **Safe:** отдельная вкладка использует приватный каталог приложения Android. Доступ других приложений ограничен Android sandbox, но данные не шифруются отдельно и могут входить в резервную копию Android.
+- **Обновления:** проверка `update.json`, загрузка через Android DownloadManager и передача APK системному установщику. Установка требует подтверждения пользователя.
 
-- **Dashboard:** reads shared-storage capacity with `StatFs`; Main storage and Downloads open in the live browser.
-- **File browser:** folder-first alphabetical listing, breadcrumbs, create file/folder, open, rename, move, copy, delete, and properties. Symbolic links are not followed by normal file operations.
-- **Themes:** Classic Cyan, AMOLED Dark, and Android Material You dynamic colors (Android 12+).
-- **Viewers:** editor for `.txt`, `.json`, `.xml`, `.kt`, and `.md` files (8 MiB maximum); Coil image viewer for PNG/JPG/JPEG/WEBP with pinch zoom, pan, and double-tap zoom; Media3 background player for MP3/WAV/OGG. Other file formats, including `.cdr`, are offered to installed apps using Android's chooser.
-- **APK handoff:** shows package/version information and then hands the APK to Android's package installer. The user must approve installation; Explorash does not silently install packages.
-- **Optional privileged access:** Shizuku UserService and libsu Root backends are available for filesystem operations when ordinary Java file access fails. Shizuku runs as shell or root according to its own backend; shell is not root, and Android/data or Android/obb access is not guaranteed. Root fallback is opt-in from the privileged-access screen and requires a rooted device and the user's grant.
-- **FTP sharing:** starts only when the user presses Start. It shares `/storage/emulated/0/` at port `2121` with passive ports `50000–50020`, a one-run random password, no anonymous login, and a persistent stop notification. Plain FTP is unencrypted: use only on a trusted local network, never over a public network or the internet.
-- **Updater:** top-bar update check reads `update.json`, compares version codes, displays the changelog, downloads through Android `DownloadManager`, and passes the APK through the app's `FileProvider` to Android's package installer.
-- **Termux “Dumb Parrot”:** sends one-shot commands through `com.termux.RUN_COMMAND` and displays the callback; this is intentionally not an interactive PTY/shell.
+## Ограничения доступа и безопасности
 
-## Android storage limitations
+Для общего хранилища нужно выдать специальный доступ `MANAGE_EXTERNAL_STORAGE` в настройках Android. Android может ограничивать `/Android/data` и `/Android/obb`; Shizuku shell не равен Root, и доступ не гарантирован. Safe использует Android app-private storage, а не криптографическое хранилище. FTP не шифрует данные или пароль: запускайте его только в доверенной локальной сети.
 
-`MANAGE_EXTERNAL_STORAGE` is special access and must be granted by the user in Settings. Android restricts access to parts of app-specific storage such as `/Android/data` and `/Android/obb`; Shizuku shell access does not guarantee that those locations can be opened. Root access is optional and only available on devices with working `su`. Explorash reports access failures rather than claiming these OS restrictions are bypassed.
+Для одноразовых команд в Termux приложение объявляет Android-разрешение `com.termux.permission.RUN_COMMAND` и просит разрешить Explorash запуск команд. В Termux также нужно включить `allow-external-apps = true` в `~/.termux/termux.properties` и перезапустить Termux.
 
-## Build
+Извлечение архива отклоняет абсолютные и traversal-пути, не следует по существующим symlink-папкам и отказывается перезаписывать существующие файлы. Это снижает риск ZIP-slip и случайной потери данных, но не заменяет резервную копию. Библиотека Junrar используется только для чтения и извлечения RAR; она не используется для создания RAR-архивов.
 
-Requirements: Android SDK Platform 35, JDK 17 or newer, and the checked-in Gradle wrapper. The project uses AGP `9.1.0`, Core KTX `1.13.1`, Compose BOM `2024.09.00`, Navigation Compose `2.8.0`, and Media3 `1.9.1` (selected because later checked releases require compileSdk 36).
+## Сборка
+
+Нужны Android SDK Platform 35, JDK 17+ и Gradle Wrapper из репозитория. Основные версии: AGP `9.1.0`, Core KTX `1.13.1`, Compose BOM `2024.09.00`, Navigation Compose `2.8.0`, Media3 `1.9.1`, ZIP4J `2.11.6`, Junrar `8.1.2`.
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. On this ARM64 cloud build computer, Google AAPT2 is x86_64 and the build was run with a temporary QEMU AAPT2 wrapper; ordinary Android Studio/Gradle environments should not need that override.
+APK создаётся в `app/build/outputs/apk/debug/app-debug.apk`. Эта сборка подписана debug-ключом, а не ключом производственного релиза. На ARM64 облачном компьютере для сборки использовалась временная QEMU-обёртка для AAPT2; обычному Android Studio она не нужна.
 
-## Debug-signing note
+## Лицензия
 
-The distributed file is a **debug-signed** APK, not a production-signed release. Android only installs an update over an existing app when the signing certificate matches. A debug APK built on a different computer may have a different debug key; users may need to uninstall the old test build before installing this one. For subsequent compatible updates, use a stable release signing key and publish a properly signed release APK.
-
-## Repository layout
-
-```text
-app/src/main/java/com/explorash/app/
-├── core/fs/                 # storage stats and Java/privileged file operations
-├── feature/apps/             # APK metadata and installer handoff
-├── feature/ftp/              # foreground FTP server and status UI
-├── feature/media/            # text, image, and Media3 audio screens
-├── feature/privileged/       # Shizuku UserService and libsu Root backends
-├── feature/terminal/         # Termux one-shot command wrapper
-├── feature/update/            # update manifest, downloader, changelog prompt
-└── ui/                       # dashboard, browser, permissions, themes/settings
-docs/beta-research/            # dependency and platform research notes
-update.json                    # updater metadata
-```
-
-## License
-
-Explorash is distributed under the MIT License; see [`LICENSE`](LICENSE).
+Исходный код Explorash распространяется по MIT License; см. [`LICENSE`](LICENSE). Применимые лицензии сторонних библиотек указаны в исходных репозиториях их зависимостей.

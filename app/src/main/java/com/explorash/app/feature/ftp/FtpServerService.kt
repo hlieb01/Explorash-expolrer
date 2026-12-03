@@ -75,6 +75,7 @@ class FtpServerService : Service() {
         }
         val userFile = File(cacheDir, "ftp-user-${System.nanoTime()}.properties")
         temporaryUserFile = userFile
+        check(userFile.createNewFile() || userFile.isFile) { "Unable to create FTP user data file" }
         val userManager = PropertiesUserManager(ClearTextPasswordEncryptor(), userFile, "ftp-admin")
         userManager.save(user)
         factory.userManager = userManager

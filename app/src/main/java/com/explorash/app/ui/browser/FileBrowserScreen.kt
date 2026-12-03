@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -73,6 +75,9 @@ fun FileBrowserScreen(
     initialPath: String = MAIN_STORAGE_PATH,
     onExit: () -> Unit,
     onOpenInternalFile: (File, InternalViewer) -> Unit,
+    onOpenAsText: (File) -> Unit,
+    onOpenArchive: (File) -> Unit,
+    onOpenSql: (File) -> Unit,
     repository: FileRepository,
     modifier: Modifier = Modifier,
 ) {
@@ -119,6 +124,33 @@ fun FileBrowserScreen(
         else if (File(currentPath).absolutePath == File(initialPath).absolutePath) onExit() else goUp()
     }
 
+    fun openExternally(file: File) {
+        scope.launch {
+            try {
+                val readable = if (file.canRead()) file else repository.materializeForPlayback(file, File(context.cacheDir, "external-open/${file.name.hashCode()}-${file.name}"))
+                val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", readable)
+                val extension = file.extension.lowercase(Locale.ROOT)
+                val mimeType = when (extension) {
+                    "pdf" -> "application/pdf"
+                    "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "application/octet-stream"
+                }
+                val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(contentUri, mimeType)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(Intent.createChooser(viewIntent, "Open with"))
+            } catch (error: ActivityNotFoundException) {
+                dialogError = "Не знайдено зовнішній застосунок для цього типу файлу"
+            } catch (error: Exception) {
+                dialogError = error.message ?: "Не вдалося відкрити файл"
+            }
+        }
+    }
+
     fun openRegularFile(file: File) {
         if (file.extension.equals("apk", ignoreCase = true)) {
             scope.launch {
@@ -133,8 +165,12 @@ fun FileBrowserScreen(
             return
         }
         val extension = file.extension.lowercase(Locale.ROOT)
+        when (extension) {
+            "zip", "rar" -> { onOpenArchive(file); return }
+            "db", "sqlite", "sqlite3" -> { onOpenSql(file); return }
+        }
         val internalViewer = when (extension) {
-            "txt", "json", "xml", "kt", "md" -> InternalViewer.TEXT
+            "txt", "json", "xml", "kt", "md", "html", "sql" -> InternalViewer.TEXT
             "png", "jpg", "jpeg", "webp" -> InternalViewer.IMAGE
             "mp3", "wav", "ogg" -> InternalViewer.AUDIO
             else -> null
@@ -143,24 +179,7 @@ fun FileBrowserScreen(
             onOpenInternalFile(file, internalViewer)
             return
         }
-        scope.launch {
-            try {
-                val readable = if (file.canRead()) file else repository.materializeForPlayback(file, File(context.cacheDir, "external-open/${file.name.hashCode()}-${file.name}"))
-                val contentUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", readable)
-                val mimeType = MimeTypeMap.getSingleton()
-                    .getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT)) ?: "application/octet-stream"
-                val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(contentUri, mimeType)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(Intent.createChooser(viewIntent, "Open with"))
-            } catch (error: ActivityNotFoundException) {
-                dialogError = "No app found for this file type"
-            } catch (error: Exception) {
-                dialogError = error.message ?: "Unable to open file"
-            }
-        }
+        openExternally(file)
     }
 
     fun beginAction(next: FileAction) {
@@ -274,7 +293,7 @@ fun FileBrowserScreen(
 
     selectedFile?.let { file ->
         ModalBottomSheet(onDismissRequest = { selectedFile = null }) {
-            Column {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text(file.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
                 TextButton(onClick = {
                     selectedFile = null
@@ -284,6 +303,19 @@ fun FileBrowserScreen(
                         else -> openRegularFile(file)
                     }
                 }) { Text("Открыть") }
+                if (!repository.isDirectory(file) && !repository.isSymbolicLink(file)) {
+                    TextButton(onClick = { selectedFile = null; onOpenAsText(file) }) { Text("Открыть как текст / код") }
+                    if (file.extension.equals("zip", true) || file.extension.equals("rar", true)) {
+                        TextButton(onClick = { selectedFile = null; onOpenArchive(file) }) { Text("Извлечь / просмотреть архив") }
+                    }
+                    if (file.extension.lowercase(Locale.ROOT) in setOf("db", "sqlite", "sqlite3")) {
+                        TextButton(onClick = { selectedFile = null; onOpenSql(file) }) { Text("Открыть в SQL Client") }
+                    }
+                    TextButton(onClick = { selectedFile = null; openExternally(file) }) { Text("Открыть с помощью…") }
+                    if (file.extension.lowercase(Locale.ROOT) in setOf("pdf", "docx", "xlsx", "pptx")) {
+                        Text("Для просмотра может понадобиться установить офисное приложение.", modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 TextButton(onClick = { beginAction(FileAction.RENAME) }) { Text("Переименовать") }
                 TextButton(onClick = { beginAction(FileAction.MOVE) }) { Text("Переместить") }
                 TextButton(onClick = { beginAction(FileAction.COPY) }) { Text("Копіювати") }

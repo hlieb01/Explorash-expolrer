@@ -11,8 +11,8 @@ android {
         applicationId = "com.explorash.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-beta.1"
+        versionCode = 3
+        versionName = "0.3.0-beta"
     }
 
     buildFeatures {
@@ -56,6 +56,8 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(libs.libsu.core)
     implementation(libs.apache.ftpserver.core)
+    implementation(libs.zip4j)
+    implementation(libs.junrar)
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
