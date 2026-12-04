@@ -242,29 +242,23 @@ private fun ExplorashApp() {
 
     val selectedIndex = pagerState.currentPage.coerceIn(0, workspaces.lastIndex)
     val selectedWorkspace = workspaces[selectedIndex]
-    val topTitle = when (auxiliaryDestination) {
-        "HOME" -> "Dashboard"
-        "SETTINGS" -> "Settings"
-        "SYNTAX_STORE" -> "Syntax Highlight Store"
-        "ACCESS" -> "Privileged access"
-        else -> selectedWorkspace.route?.let { route ->
-            when (route) {
-                is WorkspaceRoute.Text -> route.file.name
-                is WorkspaceRoute.Image -> route.file.name
-                is WorkspaceRoute.Audio -> route.file.name
-                is WorkspaceRoute.Video -> route.file.name
-                is WorkspaceRoute.Archive -> route.file.name
-                is WorkspaceRoute.Sql -> "SQL · ${route.file.name}"
-            }
-        } ?: selectedWorkspace.kind.title
-    }
+    val viewerTitle = if (auxiliaryDestination == null) selectedWorkspace.route?.let { route ->
+        when (route) {
+            is WorkspaceRoute.Text -> route.file.name
+            is WorkspaceRoute.Image -> route.file.name
+            is WorkspaceRoute.Audio -> route.file.name
+            is WorkspaceRoute.Video -> route.file.name
+            is WorkspaceRoute.Archive -> route.file.name
+            is WorkspaceRoute.Sql -> "SQL · ${route.file.name}"
+        }
+    } else null
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Explorash · $topTitle", maxLines = 1) },
+                    title = { Text(viewerTitle?.let { "Explorash · $it" } ?: "Explorash", maxLines = 1) },
                     actions = {
                         IconButton(onClick = ::checkForUpdate, enabled = !checkingUpdate) {
                             Icon(Icons.Filled.SystemUpdateAlt, contentDescription = "Check for updates")
@@ -431,7 +425,7 @@ private fun WorkspacePage(
         is WorkspaceRoute.Sql -> SqlClientScreen(route.file, fileRepository, onBack = { tab.route = null }, modifier = Modifier.fillMaxSize())
         null -> when (tab.kind) {
             WorkspaceKind.STORAGE -> browserPage(tab, fileRepository, onExitAtRoot, onOpenViewer)
-            WorkspaceKind.CONSOLE -> TermuxTerminalScreen(modifier = Modifier.fillMaxSize())
+            WorkspaceKind.CONSOLE -> TermuxTerminalScreen(modifier = Modifier.fillMaxSize(), active = active)
             WorkspaceKind.FTP -> FtpServerScreen(onBack = onExitAtRoot, modifier = Modifier.fillMaxSize())
             WorkspaceKind.SAFE -> {
                 val safeFolder = remember(context) { File(context.filesDir, "explorash-safe").apply { mkdirs() } }

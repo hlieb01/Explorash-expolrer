@@ -1,6 +1,6 @@
 {
-  "version_code": 4,
-  "version_name": "0.3.1-beta",
-  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.3.1-beta/Explorash-0.3.1-beta-debug.apk",
-  "changelog": "Explorash 0.3.1-beta: встроенное воспроизведение MP4 и поддерживаемых Media3 видео; редактор кода и просмотрщики медиа открываются в отдельных вкладках. В настройках добавлен Syntax Highlight Store с обновлением index.yaml и установкой TOML, YAML, Gradle, Gradle KTS и Scala highlighting bundle. compileSdk/targetSdk остаются API 35. Debug Beta; новые функции собраны, но не проверены на физическом устройстве."
+  "version_code": 5,
+  "version_name": "0.4.0-beta",
+  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.4.0-beta/Explorash-0.4.0-beta-debug.apk",
+  "changelog": "Explorash 0.4.0-beta: обновлена компоновка File Browser, Termux, Settings, Privileged Access и Syntax Highlight Store с отдельными TopAppBar и корректными inset; Shizuku остаётся независимым ADB/shell backend без Root, добавлен резервный уровень SUP_SYS_APP; Termux исправлены PendingIntent flags, при открытии ставится termux-wake-lock, при закрытии вкладки снимается; добавлено переключение между классической E и новой иконкой папка+терминал; Syntax Store переведён на адаптивную сетку, обновление manifest перенесено в верхнюю панель. compileSdk/targetSdk остаются API 35. Debug Beta; требуется тестирование на устройстве."
 }

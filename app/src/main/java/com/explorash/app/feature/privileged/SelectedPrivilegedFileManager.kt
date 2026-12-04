@@ -13,12 +13,17 @@ object PrivilegedAccessPreferences {
     }
 }
 
-/** Selects Root only after explicit user opt-in; otherwise the granted Shizuku backend is used. */
+/** Selects Root only after explicit user opt-in; otherwise Shizuku is selected by default. */
 class SelectedPrivilegedFileManager(context: Context) : PrivilegedFileManager {
     private val appContext = context.applicationContext
     private val shizuku by lazy { ShizukuPrivilegedFileManager(appContext) }
     private val root by lazy { RootPrivilegedFileManager() }
-    private fun selected(): PrivilegedFileManager = if (PrivilegedAccessPreferences.rootFallbackEnabled(appContext)) root else shizuku
+    private fun selected(): PrivilegedFileManager = when (
+        PrivilegeResolver.selectedBackend(PrivilegedAccessPreferences.rootFallbackEnabled(appContext))
+    ) {
+        BackendKind.SHIZUKU -> shizuku
+        BackendKind.ROOT -> root
+    }
 
     override suspend fun availability() = selected().availability()
     override suspend fun list(path: String) = selected().list(path)

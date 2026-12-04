@@ -47,6 +47,7 @@ private const val RESULT_ERR = "err"
 private const val RESULT_ERRMSG = "errmsg"
 private const val MAX_DISPLAY_CHARS = 60_000
 private const val ACTION_EXPLORASH_TERMUX_RESULT = "com.explorash.app.TERMUX_RESULT"
+private const val EXTRA_CAPTURE_RESULT = "capture_result"
 
 private val requestIds = AtomicInteger(1000)
 
@@ -103,12 +104,14 @@ private object TermuxResultStore {
 /** Private manifest receiver; invoked by the explicit PendingIntent created for this command. */
 class TermuxResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_CAPTURE_RESULT, true)) return
         TermuxResultStore.receive(intent.getBundleExtra(EXTRA_RESULT_BUNDLE))
     }
 }
 
 @Composable
-fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
+@OptIn(ExperimentalMaterial3Api::class)
+fun TermuxTerminalScreen(modifier: Modifier = Modifier, active: Boolean = true) {
     val context = LocalContext.current
     val result by TermuxResultStore.state.collectAsState()
     var command by remember { mutableStateOf("") }
@@ -145,19 +148,35 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
         if (issue != null) dialogProblem = issue
     }
 
-    // A finite, one-shot integration smoke test every time this screen is opened.
-    LaunchedEffect(Unit) {
-        launchCommand("ls /sdcard")
+    var wasActive by remember { mutableStateOf(active) }
+    LaunchedEffect(active) {
+        if (active) {
+            // Keep lock acquisition and smoke test in one stateless shell invocation.
+            launchCommand("termux-wake-lock; ls /sdcard")
+        } else {
+            pendingCommand = null
+            if (wasActive && isTermuxInstalled(context) &&
+                context.checkSelfPermission(TERMUX_RUN_COMMAND_PERMISSION) == PackageManager.PERMISSION_GRANTED
+            ) {
+                // Cleanup is silent and must not replace the visible result or trigger its dialog.
+                dispatchOneShotToTermux(context, "termux-wake-unlock", captureResult = false)
+            }
+        }
+        wasActive = active
     }
 
     LaunchedEffect(result.problem) {
         result.problem?.let { dialogProblem = it }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().padding(16.dp),
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { TopAppBar(title = { Text("Termux") }) },
+    ) { innerPadding ->
+      Column(
+        modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+      ) {
         Text("Termux command", style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold)
         Text(
@@ -237,6 +256,7 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+      }
     }
 
     dialogProblem?.let { issue ->
@@ -259,7 +279,11 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier) {
 }
 
 /** Returns an immediate setup error, or null after dispatching one finite command request. */
-private fun dispatchOneShotToTermux(context: Context, rawCommand: String): TermuxProblem? {
+private fun dispatchOneShotToTermux(
+    context: Context,
+    rawCommand: String,
+    captureResult: Boolean = true,
+): TermuxProblem? {
     val command = rawCommand.trim()
     if (command.isEmpty()) return null
 
@@ -273,12 +297,13 @@ private fun dispatchOneShotToTermux(context: Context, rawCommand: String): Termu
     val callback = Intent(context, TermuxResultReceiver::class.java)
         .setAction(ACTION_EXPLORASH_TERMUX_RESULT)
         .putExtra("request_id", requestId)
+        .putExtra(EXTRA_CAPTURE_RESULT, captureResult)
     val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
     val callbackPendingIntent = PendingIntent.getBroadcast(
         context,
         requestId,
         callback,
-        PendingIntent.FLAG_ONE_SHOT or mutableFlag,
+        PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag,
     )
 
     val intent = Intent(ACTION_RUN_COMMAND).apply {
@@ -294,15 +319,14 @@ private fun dispatchOneShotToTermux(context: Context, rawCommand: String): Termu
     }
 
     return try {
-        // Clear the previous response before starting the next stateless request.
-        TermuxResultStore.beginOneShot()
+        if (captureResult) TermuxResultStore.beginOneShot()
         context.startService(intent)
         null
     } catch (_: SecurityException) {
-        TermuxResultStore.fail(TermuxProblem.RUN_COMMAND_PERMISSION)
+        if (captureResult) TermuxResultStore.fail(TermuxProblem.RUN_COMMAND_PERMISSION)
         TermuxProblem.RUN_COMMAND_PERMISSION
     } catch (e: Exception) {
-        TermuxResultStore.fail(TermuxProblem.GENERIC, e.localizedMessage)
+        if (captureResult) TermuxResultStore.fail(TermuxProblem.GENERIC, e.localizedMessage)
         TermuxProblem.GENERIC
     }
 }

@@ -4,15 +4,15 @@ import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Root backend powered by libsu. Root is only usable when the device grants su. */
+/** Explicit Root backend powered by libsu; it is used only when the user opts into this backend. */
 class RootPrivilegedFileManager : ShellPrivilegedFileManager() {
     override suspend fun currentAvailability(): BackendAvailability = withContext(Dispatchers.IO) {
         try {
             val result = Shell.getShell()
             val available = result.isRoot
-            BackendAvailability(available, available, if (available) "root" else "unprivileged shell", if (available) null else "Root access is unavailable or was denied")
+            BackendAvailability(available, available, if (available) "Root UID" else "App UID (Root unavailable)", if (available) null else "Root access is unavailable or was denied")
         } catch (e: Exception) {
-            BackendAvailability(false, false, "root", e.message ?: "Unable to start root shell")
+            BackendAvailability(false, false, "App UID (Root unavailable)", e.message ?: "Unable to start Root shell")
         }
     }
 

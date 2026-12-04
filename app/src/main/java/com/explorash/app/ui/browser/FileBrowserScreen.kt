@@ -39,8 +39,10 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -235,60 +237,81 @@ fun FileBrowserScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = ::goUp) { Icon(Icons.Filled.ArrowUpward, contentDescription = "На уровень выше") }
-            LazyRow(
-                modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items(breadcrumbs(currentPath), key = { it.second }) { (label, path) ->
-                    TextButton(onClick = { currentPath = path }) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    if (path != currentPath) Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = { Text("Файлы") },
+                    navigationIcon = {
+                        IconButton(onClick = ::goUp) {
+                            Icon(Icons.Filled.ArrowUpward, contentDescription = "На уровень выше")
+                        }
+                    },
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LazyRow(
+                        modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        items(breadcrumbs(currentPath), key = { it.second }) { (label, path) ->
+                            TextButton(onClick = { currentPath = path }) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            if (path != currentPath) Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
-        }
-        HorizontalDivider()
-        when {
-            isLoading -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator() }
-            errorMessage != null -> Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(errorMessage.orEmpty(), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { reloadKey++ }) { Text("Повторить") }
+        },
+        floatingActionButton = {
+            if (!isLoading && errorMessage == null) {
+                ExtendedFloatingActionButton(
+                    onClick = { createType = "Папка"; beginAction(FileAction.CREATE) },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Создать") },
+                )
             }
-            files.isEmpty() -> Text("Папка пуста", modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> LazyColumn(modifier = Modifier.weight(1f)) {
-                items(files, key = { it.absolutePath }) { file ->
-                    ListItem(
-                        headlineContent = { Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(when {
-                            repository.isSymbolicLink(file) -> "Symbolic link (opening blocked)"
-                            repository.isDirectory(file) -> "Folder"
-                            else -> "${formatBytes(file.length())} · ${file.extension.ifBlank { "файл" }}"
-                        }) },
-                        leadingContent = { Icon(
-                            imageVector = when {
-                                repository.isDirectory(file) && !repository.isSymbolicLink(file) -> Icons.Filled.Folder
-                                file.extension.equals("apk", ignoreCase = true) -> Icons.Filled.Android
-                                else -> Icons.Filled.InsertDriveFile
-                            }, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp),
-                        ) },
-                        modifier = Modifier.combinedClickable(onClick = {
-                            when {
-                                repository.isSymbolicLink(file) -> dialogError = "Opening symbolic links is blocked to prevent path escape"
-                                repository.isDirectory(file) -> currentPath = file.absolutePath
-                                else -> openRegularFile(file)
-                            }
-                        }, onLongClick = { selectedFile = file }),
-                    )
-                    HorizontalDivider()
+        },
+    ) { innerPadding ->
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            HorizontalDivider()
+            when {
+                isLoading -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator() }
+                errorMessage != null -> Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(errorMessage.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { reloadKey++ }) { Text("Повторить") }
+                }
+                files.isEmpty() -> Text("Папка пуста", modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else -> LazyColumn(modifier = Modifier.weight(1f)) {
+                    items(files, key = { it.absolutePath }) { file ->
+                        ListItem(
+                            headlineContent = { Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(when {
+                                repository.isSymbolicLink(file) -> "Symbolic link (opening blocked)"
+                                repository.isDirectory(file) -> "Folder"
+                                else -> "${formatBytes(file.length())} · ${file.extension.ifBlank { "файл" }}"
+                            }) },
+                            leadingContent = { Icon(
+                                imageVector = when {
+                                    repository.isDirectory(file) && !repository.isSymbolicLink(file) -> Icons.Filled.Folder
+                                    file.extension.equals("apk", ignoreCase = true) -> Icons.Filled.Android
+                                    else -> Icons.Filled.InsertDriveFile
+                                }, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp),
+                            ) },
+                            modifier = Modifier.combinedClickable(onClick = {
+                                when {
+                                    repository.isSymbolicLink(file) -> dialogError = "Opening symbolic links is blocked to prevent path escape"
+                                    repository.isDirectory(file) -> currentPath = file.absolutePath
+                                    else -> openRegularFile(file)
+                                }
+                            }, onLongClick = { selectedFile = file }),
+                        )
+                        HorizontalDivider()
+                    }
                 }
             }
-        }
-        if (!isLoading && errorMessage == null) {
-            ExtendedFloatingActionButton(onClick = { createType = "Папка"; beginAction(FileAction.CREATE) }, modifier = Modifier.align(Alignment.End).padding(16.dp), icon = { Icon(Icons.Filled.Add, contentDescription = null) }, text = { Text("Создать") })
         }
     }
 

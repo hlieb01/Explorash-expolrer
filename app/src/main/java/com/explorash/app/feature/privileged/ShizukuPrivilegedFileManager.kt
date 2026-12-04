@@ -12,14 +12,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import rikka.shizuku.Shizuku
 
-/** Uses Shizuku's shell process identity, which is not root and does not imply access to scoped storage areas. */
+/** Uses Shizuku's independent shell/ADB UID; it never requests or depends on Root access. */
 class ShizukuPrivilegedFileManager(context: Context) : ShellPrivilegedFileManager() {
     private val appContext = context.applicationContext
 
     override suspend fun currentAvailability(): BackendAvailability {
         val running = try { Shizuku.pingBinder() } catch (_: Exception) { false }
         val granted = running && try { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Exception) { false }
-        return BackendAvailability(running && granted, granted, "Shizuku shell (not root)", when {
+        return BackendAvailability(running && granted, granted, "Shizuku shell UID (ADB; not Root)", when {
             !running -> "Shizuku service is unavailable"
             !granted -> "Shizuku permission has not been granted"
             else -> null

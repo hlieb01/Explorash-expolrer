@@ -20,6 +20,10 @@ interface PrivilegedFileManager {
 }
 
 enum class BackendKind { SHIZUKU, ROOT }
+
+/** Actual process privilege, not a promise that every path is accessible. SUP_SYS_APP is reserved for future use. */
+enum class PrivilegeLevel { STANDARD, APP, SHIZUKU_SHELL, ROOT, SUP_SYS_APP }
+
 data class BackendAvailability(val available: Boolean, val permissionGranted: Boolean, val identity: String, val detail: String? = null)
 sealed interface FileOperationResult<out T> {
     data class Success<T>(val value: T) : FileOperationResult<T>
