@@ -65,7 +65,7 @@ import java.util.Locale
 
 private const val MAIN_STORAGE_PATH = "/storage/emulated/0/"
 
-enum class InternalViewer { TEXT, IMAGE, AUDIO }
+enum class InternalViewer { TEXT, IMAGE, AUDIO, VIDEO }
 
 private enum class FileAction { CREATE, RENAME, MOVE, COPY, DELETE }
 
@@ -173,6 +173,7 @@ fun FileBrowserScreen(
             "txt", "json", "xml", "kt", "md", "html", "sql" -> InternalViewer.TEXT
             "png", "jpg", "jpeg", "webp" -> InternalViewer.IMAGE
             "mp3", "wav", "ogg" -> InternalViewer.AUDIO
+            "mp4", "m4v", "mov", "mkv", "webm", "3gp" -> InternalViewer.VIDEO
             else -> null
         }
         if (internalViewer != null) {

@@ -1,6 +1,6 @@
 {
-  "version_code": 3,
-  "version_name": "0.3.0-beta",
-  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.3.0-beta/Explorash-0.3.0-beta-debug.apk",
-  "changelog": "Explorash 0.3.0-beta: вкладки Storage, Console, FTP и Safe; несколько Storage/Console вкладок; редактор с подсветкой JSON/XML/Kotlin/HTML; просмотр и ограниченное извлечение ZIP/RAR; SQL только для чтения; PDF/DOCX/XLSX/PPTX во внешнем приложении. Shizuku обозначен как ADB/shell, отдельно от Root. Для Termux добавлен системный запрос RUN_COMMAND. Исправлено создание файла пользователей FTP перед запуском сервера. Safe не шифруется отдельно. Debug Beta; см. README.md."
+  "version_code": 4,
+  "version_name": "0.3.1-beta",
+  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.3.1-beta/Explorash-0.3.1-beta-debug.apk",
+  "changelog": "Explorash 0.3.1-beta: встроенное воспроизведение MP4 и поддерживаемых Media3 видео; редактор кода и просмотрщики медиа открываются в отдельных вкладках. В настройках добавлен Syntax Highlight Store с обновлением index.yaml и установкой TOML, YAML, Gradle, Gradle KTS и Scala highlighting bundle. compileSdk/targetSdk остаются API 35. Debug Beta; новые функции собраны, но не проверены на физическом устройстве."
 }

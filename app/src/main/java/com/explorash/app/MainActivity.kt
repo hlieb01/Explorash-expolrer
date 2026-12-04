@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SystemUpdateAlt
@@ -69,6 +70,8 @@ import com.explorash.app.feature.ftp.FtpServerScreen
 import com.explorash.app.feature.media.AudioPlayerScreen
 import com.explorash.app.feature.media.ImageViewerScreen
 import com.explorash.app.feature.media.TextEditorScreen
+import com.explorash.app.feature.media.VideoPlayerScreen
+import com.explorash.app.feature.syntax.SyntaxHighlightStoreScreen
 import com.explorash.app.feature.privileged.PrivilegedAccessStatusScreen
 import com.explorash.app.feature.privileged.SelectedPrivilegedFileManager
 import com.explorash.app.feature.sql.SqlClientScreen
@@ -104,13 +107,14 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class WorkspaceKind(val title: String) {
-    STORAGE("Storage"), CONSOLE("Console"), FTP("FTP"), SAFE("Safe"),
+    STORAGE("Storage"), CONSOLE("Console"), FTP("FTP"), SAFE("Safe"), VIEWER("Viewer"),
 }
 
 private sealed interface WorkspaceRoute {
     data class Text(val file: File) : WorkspaceRoute
     data class Image(val file: File) : WorkspaceRoute
     data class Audio(val file: File) : WorkspaceRoute
+    data class Video(val file: File) : WorkspaceRoute
     data class Archive(val file: File) : WorkspaceRoute
     data class Sql(val file: File) : WorkspaceRoute
 }
@@ -150,6 +154,18 @@ private fun ExplorashApp() {
 
     fun addWorkspace(kind: WorkspaceKind, startPath: String = PRIMARY_STORAGE) {
         val tab = WorkspaceTab(nextWorkspaceId.getAndIncrement(), kind, startPath)
+        workspaces.add(tab)
+        auxiliaryDestination = null
+        scope.launch { pagerState.animateScrollToPage(workspaces.lastIndex) }
+    }
+
+    fun openViewerTab(file: File, route: WorkspaceRoute) {
+        val tab = WorkspaceTab(
+            nextWorkspaceId.getAndIncrement(),
+            WorkspaceKind.VIEWER,
+            file.parentFile?.absolutePath ?: PRIMARY_STORAGE,
+        )
+        tab.route = route
         workspaces.add(tab)
         auxiliaryDestination = null
         scope.launch { pagerState.animateScrollToPage(workspaces.lastIndex) }
@@ -220,19 +236,23 @@ private fun ExplorashApp() {
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
 
-    BackHandler(enabled = auxiliaryDestination != null) { auxiliaryDestination = null }
+    BackHandler(enabled = auxiliaryDestination != null) {
+        auxiliaryDestination = if (auxiliaryDestination == "SYNTAX_STORE") "SETTINGS" else null
+    }
 
     val selectedIndex = pagerState.currentPage.coerceIn(0, workspaces.lastIndex)
     val selectedWorkspace = workspaces[selectedIndex]
     val topTitle = when (auxiliaryDestination) {
         "HOME" -> "Dashboard"
         "SETTINGS" -> "Settings"
+        "SYNTAX_STORE" -> "Syntax Highlight Store"
         "ACCESS" -> "Privileged access"
         else -> selectedWorkspace.route?.let { route ->
             when (route) {
                 is WorkspaceRoute.Text -> route.file.name
                 is WorkspaceRoute.Image -> route.file.name
                 is WorkspaceRoute.Audio -> route.file.name
+                is WorkspaceRoute.Video -> route.file.name
                 is WorkspaceRoute.Archive -> route.file.name
                 is WorkspaceRoute.Sql -> "SQL · ${route.file.name}"
             }
@@ -269,7 +289,14 @@ private fun ExplorashApp() {
                         workspaces.forEachIndexed { index, tab ->
                             val sameTypeOrdinal = workspaces.take(index + 1).count { it.kind == tab.kind }
                             val totalSameType = workspaces.count { it.kind == tab.kind }
-                            val label = if (totalSameType > 1) "${tab.kind.title} $sameTypeOrdinal" else tab.kind.title
+                            val viewerName = when (val route = tab.route) {
+                                is WorkspaceRoute.Text -> route.file.name
+                                is WorkspaceRoute.Image -> route.file.name
+                                is WorkspaceRoute.Audio -> route.file.name
+                                is WorkspaceRoute.Video -> route.file.name
+                                else -> null
+                            }
+                            val label = viewerName ?: if (totalSameType > 1) "${tab.kind.title} $sameTypeOrdinal" else tab.kind.title
                             Tab(selected = index == selectedIndex, onClick = {
                                 auxiliaryDestination = null
                                 scope.launch { pagerState.animateScrollToPage(index) }
@@ -279,6 +306,7 @@ private fun ExplorashApp() {
                                         imageVector = when (tab.kind) {
                                             WorkspaceKind.STORAGE, WorkspaceKind.SAFE, WorkspaceKind.FTP -> Icons.Filled.Folder
                                             WorkspaceKind.CONSOLE -> Icons.Filled.Code
+                                            WorkspaceKind.VIEWER -> Icons.Filled.InsertDriveFile
                                         },
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
@@ -296,7 +324,7 @@ private fun ExplorashApp() {
                     Box {
                         IconButton(onClick = { addMenuExpanded = true }) { Icon(Icons.Filled.Add, contentDescription = "New workspace") }
                         DropdownMenu(expanded = addMenuExpanded, onDismissRequest = { addMenuExpanded = false }) {
-                            WorkspaceKind.entries.forEach { kind ->
+                            WorkspaceKind.entries.filter { it != WorkspaceKind.VIEWER }.forEach { kind ->
                                 DropdownMenuItem(
                                     text = { Text(kind.title) },
                                     leadingIcon = { Icon(if (kind == WorkspaceKind.CONSOLE) Icons.Filled.Code else if (kind == WorkspaceKind.SAFE) Icons.Filled.Lock else Icons.Filled.Folder, contentDescription = null) },
@@ -314,7 +342,6 @@ private fun ExplorashApp() {
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 userScrollEnabled = auxiliaryDestination == null,
-                beyondViewportPageCount = workspaces.size,
                 key = { page -> workspaces[page].id },
             ) { page ->
                 val tab = workspaces.getOrNull(page) ?: return@HorizontalPager
@@ -323,6 +350,9 @@ private fun ExplorashApp() {
                         tab = tab,
                         fileRepository = fileRepository,
                         archiveRepository = archiveRepository,
+                        active = pagerState.currentPage == page && auxiliaryDestination == null,
+                        onOpenViewer = ::openViewerTab,
+                        onCloseViewer = { closeWorkspace(page) },
                         onExitAtRoot = { auxiliaryDestination = "HOME" },
                     )
                 }
@@ -334,7 +364,11 @@ private fun ExplorashApp() {
                     onOpenDownloads = { addWorkspace(WorkspaceKind.STORAGE, File(Environment.getExternalStorageDirectory(), Environment.DIRECTORY_DOWNLOADS).absolutePath) },
                     modifier = Modifier.fillMaxSize(),
                 )
-                "SETTINGS" -> ThemeSettingsScreen(modifier = Modifier.fillMaxSize())
+                "SETTINGS" -> ThemeSettingsScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onOpenSyntaxStore = { auxiliaryDestination = "SYNTAX_STORE" },
+                )
+                "SYNTAX_STORE" -> SyntaxHighlightStoreScreen(modifier = Modifier.fillMaxSize())
                 "ACCESS" -> PrivilegedAccessStatusScreen(modifier = Modifier.fillMaxSize())
             }
         }
@@ -382,17 +416,21 @@ private fun WorkspacePage(
     tab: WorkspaceTab,
     fileRepository: FileRepository,
     archiveRepository: ArchiveRepository,
+    active: Boolean,
+    onOpenViewer: (File, WorkspaceRoute) -> Unit,
+    onCloseViewer: () -> Unit,
     onExitAtRoot: () -> Unit,
 ) {
     val context = LocalContext.current
     when (val route = tab.route) {
-        is WorkspaceRoute.Text -> TextEditorScreen(route.file, fileRepository, onBack = { tab.route = null })
-        is WorkspaceRoute.Image -> ImageViewerScreen(route.file, fileRepository, onBack = { tab.route = null })
-        is WorkspaceRoute.Audio -> AudioPlayerScreen(route.file, fileRepository, onBack = { tab.route = null })
+        is WorkspaceRoute.Text -> TextEditorScreen(route.file, fileRepository, onBack = onCloseViewer)
+        is WorkspaceRoute.Image -> ImageViewerScreen(route.file, fileRepository, onBack = onCloseViewer)
+        is WorkspaceRoute.Audio -> AudioPlayerScreen(route.file, fileRepository, onBack = onCloseViewer)
+        is WorkspaceRoute.Video -> VideoPlayerScreen(route.file, fileRepository, active = active, onBack = onCloseViewer)
         is WorkspaceRoute.Archive -> ArchiveViewerScreen(route.file, archiveRepository, onBack = { tab.route = null }, modifier = Modifier.fillMaxSize())
         is WorkspaceRoute.Sql -> SqlClientScreen(route.file, fileRepository, onBack = { tab.route = null }, modifier = Modifier.fillMaxSize())
         null -> when (tab.kind) {
-            WorkspaceKind.STORAGE -> browserPage(tab, fileRepository, onExitAtRoot)
+            WorkspaceKind.STORAGE -> browserPage(tab, fileRepository, onExitAtRoot, onOpenViewer)
             WorkspaceKind.CONSOLE -> TermuxTerminalScreen(modifier = Modifier.fillMaxSize())
             WorkspaceKind.FTP -> FtpServerScreen(onBack = onExitAtRoot, modifier = Modifier.fillMaxSize())
             WorkspaceKind.SAFE -> {
@@ -407,8 +445,8 @@ private fun WorkspacePage(
                     FileBrowserScreen(
                         initialPath = safeFolder.absolutePath,
                         onExit = onExitAtRoot,
-                        onOpenInternalFile = { file, viewer -> tab.route = routeFor(file, viewer) },
-                        onOpenAsText = { tab.route = WorkspaceRoute.Text(it) },
+                        onOpenInternalFile = { file, viewer -> onOpenViewer(file, routeFor(file, viewer)) },
+                        onOpenAsText = { onOpenViewer(it, WorkspaceRoute.Text(it)) },
                         onOpenArchive = { tab.route = WorkspaceRoute.Archive(it) },
                         onOpenSql = { tab.route = WorkspaceRoute.Sql(it) },
                         repository = fileRepository,
@@ -416,17 +454,23 @@ private fun WorkspacePage(
                     )
                 }
             }
+            WorkspaceKind.VIEWER -> Text("Просмотрщик закрыт")
         }
     }
 }
 
 @Composable
-private fun browserPage(tab: WorkspaceTab, repository: FileRepository, onExitAtRoot: () -> Unit) {
+private fun browserPage(
+    tab: WorkspaceTab,
+    repository: FileRepository,
+    onExitAtRoot: () -> Unit,
+    onOpenViewer: (File, WorkspaceRoute) -> Unit,
+) {
     FileBrowserScreen(
         initialPath = tab.startPath,
         onExit = onExitAtRoot,
-        onOpenInternalFile = { file, viewer -> tab.route = routeFor(file, viewer) },
-        onOpenAsText = { tab.route = WorkspaceRoute.Text(it) },
+        onOpenInternalFile = { file, viewer -> onOpenViewer(file, routeFor(file, viewer)) },
+        onOpenAsText = { onOpenViewer(it, WorkspaceRoute.Text(it)) },
         onOpenArchive = { tab.route = WorkspaceRoute.Archive(it) },
         onOpenSql = { tab.route = WorkspaceRoute.Sql(it) },
         repository = repository,
@@ -438,4 +482,5 @@ private fun routeFor(file: File, viewer: InternalViewer): WorkspaceRoute = when 
     InternalViewer.TEXT -> WorkspaceRoute.Text(file)
     InternalViewer.IMAGE -> WorkspaceRoute.Image(file)
     InternalViewer.AUDIO -> WorkspaceRoute.Audio(file)
+    InternalViewer.VIDEO -> WorkspaceRoute.Video(file)
 }

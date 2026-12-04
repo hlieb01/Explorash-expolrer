@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +26,7 @@ import com.explorash.app.ui.theme.ExplorashThemePreferences
 
 /** Settings destination content; route to this screen from the app's existing navigation. */
 @Composable
-fun ThemeSettingsScreen(modifier: Modifier = Modifier) {
+fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> Unit = {}) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ExplorashThemePreferences.get(context)) }
 
@@ -73,6 +74,9 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier) {
                         })
                     }
                 }
+            }
+            OutlinedButton(onClick = onOpenSyntaxStore, modifier = Modifier.fillMaxWidth()) {
+                Text("Syntax Highlight Store")
             }
     }
 }

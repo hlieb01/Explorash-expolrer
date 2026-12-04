@@ -30,7 +30,10 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.explorash.app.core.fs.FileRepository
+import com.explorash.app.feature.syntax.HighlightRule
+import com.explorash.app.feature.syntax.SyntaxHighlightStoreRepository
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
@@ -42,6 +45,8 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit)
     var error by remember { mutableStateOf<String?>(null) }
     var dirty by remember { mutableStateOf(false) }
     var showBackConfirmation by remember { mutableStateOf(false) }
+    var installedRules by remember(file.absolutePath) { mutableStateOf<List<HighlightRule>?>(null) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val syntax = remember(file.extension) { SyntaxHighlightTransformation(file.extension.lowercase(Locale.ROOT)) }
 
@@ -50,8 +55,10 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit)
         error = null
         try {
             text = repository.readText(file)
+            installedRules = SyntaxHighlightStoreRepository(context).findInstalledRules(file.name)?.rules
         } catch (e: Exception) {
             error = e.message ?: "Не вдалося прочитати файл"
+            installedRules = null
         } finally {
             isLoading = false
         }
@@ -83,7 +90,7 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit)
             onValueChange = { text = it; dirty = true },
             modifier = Modifier.fillMaxWidth().weight(1f),
             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontFamily = FontFamily.Monospace),
-            visualTransformation = syntax,
+            visualTransformation = syntax.withInstalledRules(installedRules),
         )
     }
 
@@ -122,6 +129,38 @@ private class SyntaxHighlightTransformation(private val extension: String) : Vis
                 else -> return@forEach
             }
             builder.addStyle(SpanStyle(color = color), match.range.first, match.range.last + 1)
+        }
+        return TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
+    }
+
+    fun withInstalledRules(rules: List<HighlightRule>?): VisualTransformation =
+        if (rules.isNullOrEmpty()) this else InstalledRulesTransformation(rules)
+}
+
+/** Remote rule data selects only fixed local expressions; it cannot provide regex source. */
+private class InstalledRulesTransformation(private val rules: List<HighlightRule>) : VisualTransformation {
+    private val safePatterns = mapOf(
+        "commentHash" to Regex("#[^\\n]*"),
+        "commentDoubleSlash" to Regex("//[^\\n]*"),
+        "commentBlock" to Regex("/\\*[\\s\\S]*?\\*/"),
+        "stringDouble" to Regex("\"(?:\\\\.|[^\"\\\\])*\""),
+        "stringSingle" to Regex("'(?:\\\\.|[^'\\\\])*'"),
+        "section" to Regex("^\\s*\\[[^\\]\\n]+\\]", RegexOption.MULTILINE),
+        "keyValue" to Regex("^[ \\t]*[A-Za-z_][A-Za-z0-9_.-]*(?=\\s*(?:=|:))", RegexOption.MULTILINE),
+        "keyword" to Regex("\\b(?:abstract|as|break|class|const|continue|data|else|enum|for|fun|if|import|in|interface|is|let|object|return|suspend|throw|try|val|var|when|while)\\b"),
+        "number" to Regex("\\b-?\\d+(?:\\.\\d+)?\\b"),
+        "boolean" to Regex("\\b(?:true|false|null|yes|no)\\b", RegexOption.IGNORE_CASE),
+        "xmlTag" to Regex("</?[A-Za-z][A-Za-z0-9:_-]*"),
+    )
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val builder = AnnotatedString.Builder().apply { append(text) }
+        rules.forEach { rule ->
+            val regex = safePatterns[rule.token] ?: return@forEach
+            val color = runCatching { Color(android.graphics.Color.parseColor(rule.color)) }.getOrNull() ?: return@forEach
+            regex.findAll(text.text).forEach { match ->
+                builder.addStyle(SpanStyle(color = color), match.range.first, match.range.last + 1)
+            }
         }
         return TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
     }
