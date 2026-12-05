@@ -85,6 +85,13 @@ private object TermuxResultStore {
         val diagnostic = buildList {
             if (!errMessage.isNullOrBlank()) add(errMessage)
             if (errCode != 0) add("Termux API error: $errCode")
+            if (errCode == -1) add(
+                "Проверьте разрешение «Run commands in Termux environment» для Explorash и " +
+                    "параметр allow-external-apps = true в ~/.termux/termux.properties " +
+                    "(после изменения перезапустите Termux). Если не помогло, проверьте, " +
+                    "что Explorash и Termux установлены из совместимого источника и подписаны " +
+                    "совместимыми ключами; это возможные проверки, а не установленная причина."
+            )
         }.joinToString("\n").ifBlank { null }
         val problem = when {
             diagnostic == null -> null
