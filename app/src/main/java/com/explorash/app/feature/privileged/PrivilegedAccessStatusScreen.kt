@@ -58,13 +58,18 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
     }
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { TopAppBar(title = { Text("Privileged access") }) }
     ) { innerPadding ->
         Column(
             modifier = Modifier.padding(innerPadding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Settings  /  Privileged access", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("/", "storage", "/", "emulated", "/", "0", "/").forEach { segment ->
+                    Text(segment, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             StatusCard("Shizuku · ADB/shell (не Root)", when {
                 !shizukuRunning -> "Unavailable"
                 shizukuGranted -> "Ready (ADB shell identity; Root не предоставляется)"

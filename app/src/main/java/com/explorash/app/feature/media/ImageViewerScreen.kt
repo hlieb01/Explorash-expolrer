@@ -8,7 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,8 +38,9 @@ import com.explorash.app.core.fs.FileRepository
 import java.io.File
 import kotlin.math.max
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ImageViewerScreen(file: File, repository: FileRepository, onBack: () -> Unit) {
+fun ImageViewerScreen(file: File, repository: FileRepository, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var scale by remember(file.absolutePath) { mutableFloatStateOf(1f) }
     var offset by remember(file.absolutePath) { mutableStateOf(Offset.Zero) }
@@ -48,7 +56,10 @@ fun ImageViewerScreen(file: File, repository: FileRepository, onBack: () -> Unit
     }
     BackHandler(onBack = onBack)
 
-    Box(Modifier.fillMaxSize().clipToBounds()) {
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+    }) { innerPadding ->
+    Box(Modifier.fillMaxSize().padding(innerPadding).clipToBounds()) {
         when {
             imageSource != null -> AsyncImage(
                 model = imageSource,
@@ -72,10 +83,7 @@ fun ImageViewerScreen(file: File, repository: FileRepository, onBack: () -> Unit
             loadError != null -> Text(loadError.orEmpty(), modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.error)
             else -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         }
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
-            Text("‹", style = MaterialTheme.typography.headlineMedium)
-        }
-        Text(file.name, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp), color = MaterialTheme.colorScheme.onSurface)
+    }
     }
 }
 

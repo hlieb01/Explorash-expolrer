@@ -9,9 +9,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,8 +43,9 @@ import kotlinx.coroutines.delay
 import java.io.File
 import java.util.concurrent.ExecutionException
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit) {
+fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var connectionError by remember { mutableStateOf<String?>(null) }
@@ -105,8 +114,10 @@ fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(file.name, style = MaterialTheme.typography.titleLarge)
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+    }) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (playableFile == null && connectionError == null) CircularProgressIndicator()
         connectionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Slider(
@@ -122,6 +133,7 @@ fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit
         Button(enabled = controller != null, onClick = {
             controller?.let { if (it.isPlaying) it.pause() else it.play() }
         }) { Text(if (playing) "Пауза" else "Відтворити") }
+    }
     }
 }
 

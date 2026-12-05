@@ -85,6 +85,7 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Syntax Highlight Store") },

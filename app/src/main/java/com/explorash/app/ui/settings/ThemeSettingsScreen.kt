@@ -41,6 +41,7 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
 
     Scaffold(
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { TopAppBar(title = { Text("Settings") }) },
     ) { innerPadding ->
         Column(

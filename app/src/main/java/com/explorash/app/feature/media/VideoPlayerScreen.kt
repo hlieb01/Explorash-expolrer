@@ -5,9 +5,18 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +34,9 @@ import androidx.media3.ui.PlayerView
 import com.explorash.app.core.fs.FileRepository
 import java.io.File
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VideoPlayerScreen(file: File, repository: FileRepository, active: Boolean, onBack: () -> Unit) {
+fun VideoPlayerScreen(file: File, repository: FileRepository, active: Boolean, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var playableFile by remember(file.absolutePath) { mutableStateOf<File?>(null) }
     var loadError by remember(file.absolutePath) { mutableStateOf<String?>(null) }
@@ -74,7 +84,10 @@ fun VideoPlayerScreen(file: File, repository: FileRepository, active: Boolean, o
         if (active) player?.play() else player?.pause()
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+    }) { innerPadding ->
+    Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
         when {
             player != null -> AndroidView(
                 modifier = Modifier.fillMaxSize().aspectRatio(16f / 9f),
@@ -100,5 +113,6 @@ fun VideoPlayerScreen(file: File, repository: FileRepository, active: Boolean, o
             )
             else -> CircularProgressIndicator()
         }
+    }
     }
 }

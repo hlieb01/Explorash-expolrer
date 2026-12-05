@@ -10,8 +10,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,8 +46,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit) {
+fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var text by remember(file.absolutePath) { mutableStateOf("") }
     var isLoading by remember(file.absolutePath) { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -69,9 +78,11 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit)
     }
     BackHandler(onBack = ::requestBack)
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(file.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = ::requestBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+    }) { innerPadding ->
+    Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Button(enabled = dirty && !isLoading, onClick = {
                 scope.launch {
                     try {
@@ -92,6 +103,7 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit)
             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontFamily = FontFamily.Monospace),
             visualTransformation = syntax.withInstalledRules(installedRules),
         )
+    }
     }
 
     if (showBackConfirmation) AlertDialog(

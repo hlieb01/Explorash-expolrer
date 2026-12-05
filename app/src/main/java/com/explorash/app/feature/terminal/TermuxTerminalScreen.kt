@@ -171,6 +171,7 @@ fun TermuxTerminalScreen(modifier: Modifier = Modifier, active: Boolean = true) 
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { TopAppBar(title = { Text("Termux") }) },
     ) { innerPadding ->
       Column(
