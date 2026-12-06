@@ -12,3 +12,13 @@
 ## 0.3.1-beta
 
 - Added the Syntax Highlight Store and in-app video playback, with viewer tabs for code and media.
+
+
+## 0.5.0-beta
+
+- Standardized workspace screen scaffolds and retained the API 35 / stable dependency baseline.
+- Reused Shizuku's UserService Binder across shell calls; kept Shizuku independent from Root and improved Termux API diagnostics.
+- Added English-default UI resources plus Russian and Ukrainian translations, live locale switching and LangWorkshop bundled fallbacks.
+- Added VektorWorkshop with five built-in launcher aliases and pinned shortcuts for remote icon entries.
+- Added a conditional Settings action to launch the installed `com.explorash.adb` companion through its explicit package/activity.
+- Set `versionName` to `0.5.0-beta` and the upgrade-compatible `versionCode` to `6`.

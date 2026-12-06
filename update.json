@@ -1,6 +1,6 @@
 {
-  "version_code": 5,
-  "version_name": "0.4.0-beta",
-  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.4.0-beta/Explorash-0.4.0-beta-debug.apk",
-  "changelog": "Explorash 0.4.0-beta: обновлена компоновка File Browser, Termux, Settings, Privileged Access и Syntax Highlight Store с отдельными TopAppBar и корректными inset; Shizuku остаётся независимым ADB/shell backend без Root, добавлен резервный уровень SUP_SYS_APP; Termux исправлены PendingIntent flags, при открытии ставится termux-wake-lock, при закрытии вкладки снимается; добавлено переключение между классической E и новой иконкой папка+терминал; Syntax Store переведён на адаптивную сетку, обновление manifest перенесено в верхнюю панель. compileSdk/targetSdk остаются API 35. Debug Beta; требуется тестирование на устройстве."
+  "version_code": 6,
+  "version_name": "0.5.0-beta",
+  "apk_url": "https://github.com/hlieb01/Explorash-expolrer/releases/download/v0.5.0-beta/Explorash-0.5.0-beta-debug.apk",
+  "changelog": "Explorash 0.5.0-beta: standardized UI scaffolds; persistent Shizuku UserService; Termux diagnostics; English/Russian/Ukrainian localization with LangWorkshop; VektorWorkshop with five built-in launcher icons and pinned shortcuts; explicit launch integration for com.explorash.adb. versionCode 6 supports upgrading from 0.4.0-beta/code 5. Debug beta; the remote language and vector index.yaml catalogs were unavailable when checked, so bundled language choices and built-in icons remain available. Physical-device testing not performed."
 }
