@@ -45,6 +45,8 @@ fun ThemeSettingsScreen(
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ExplorashThemePreferences.get(context)) }
     var selectedIcon by remember { mutableStateOf(AppIconController.current(context)) }
+    var adbInstalled by remember { mutableStateOf(ExplorashAdbIntegration.isInstalled(context)) }
+    var adbLaunchError by remember { mutableStateOf<Int?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -116,6 +118,32 @@ fun ThemeSettingsScreen(
             )
             OutlinedButton(onClick = onOpenVektorWorkshop, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.m4_vektor_workshop))
+            }
+
+            if (adbInstalled) {
+                OutlinedButton(
+                    onClick = {
+                        when (ExplorashAdbIntegration.launchConsole(context)) {
+                            ExplorashAdbIntegration.LaunchResult.STARTED -> adbLaunchError = null
+                            ExplorashAdbIntegration.LaunchResult.NOT_INSTALLED -> {
+                                adbInstalled = false
+                                adbLaunchError = null
+                            }
+                            ExplorashAdbIntegration.LaunchResult.NO_LAUNCH_ACTIVITY ->
+                                adbLaunchError = R.string.m5_adb_no_activity
+                            ExplorashAdbIntegration.LaunchResult.FAILED ->
+                                adbLaunchError = R.string.m5_adb_launch_failed
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.m5_switch_to_adb)) }
+                adbLaunchError?.let { errorRes ->
+                    Text(
+                        stringResource(errorRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
 
             OutlinedButton(onClick = onOpenSyntaxStore, modifier = Modifier.fillMaxWidth()) {

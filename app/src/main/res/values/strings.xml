@@ -262,4 +262,7 @@
     <string name="m4_icon_premium">Premium</string>
     <string name="m4_icon_owl">Owl</string>
     <string name="m4_icon_green_folder">Green Folder</string>
+    <string name="m5_switch_to_adb">Switch to ADB</string>
+    <string name="m5_adb_no_activity">Explorash ADB is installed, but Android did not find a launchable ADB console activity.</string>
+    <string name="m5_adb_launch_failed">Could not launch the Explorash ADB console.</string>
 </resources>

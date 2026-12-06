@@ -262,4 +262,7 @@
     <string name="m4_icon_premium">Premium</string>
     <string name="m4_icon_owl">Сова</string>
     <string name="m4_icon_green_folder">Зелена папка</string>
+    <string name="m5_switch_to_adb">Переключитися на ADB</string>
+    <string name="m5_adb_no_activity">Explorash ADB встановлено, але Android не знайшов активність консолі ADB, яку можна запустити.</string>
+    <string name="m5_adb_launch_failed">Не вдалося запустити консоль Explorash ADB.</string>
 </resources>
