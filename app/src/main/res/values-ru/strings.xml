@@ -243,4 +243,23 @@
     <string name="m3a_api_error">Ошибка API Termux: %1$d</string>
     <string name="m3a_api_error_guidance">Проверьте разрешение Run commands in Termux environment для Explorash и значение allow-external-apps = true в ~/.termux/termux.properties, затем перезапустите Termux. Если ошибка остаётся, проверьте совместимость источников установки и подписей приложений. Это рекомендации для проверки, а не подтверждённая причина.</string>
     <string name="app_name">Explorash</string>
+    <string name="m4_vektor_workshop">VektorWorkshop</string>
+    <string name="m4_icon_active_named">Активный значок: %1$s</string>
+    <string name="m4_builtin_icons">Встроенные значки запуска</string>
+    <string name="m4_icon_active">Активен</string>
+    <string name="m4_use_icon">Использовать</string>
+    <string name="m4_remote_icons">Значки сообщества</string>
+    <string name="m4_refresh_catalog">Обновить каталог</string>
+    <string name="m4_catalog_loading">Загрузка удалённых значков…</string>
+    <string name="m4_catalog_error">Не удалось загрузить каталог значков (%1$s).</string>
+    <string name="m4_catalog_empty">В index.yaml нет значков сообщества.</string>
+    <string name="m4_catalog_hint">Добавьте значок сообщества как ярлык на главный экран. Ярлык будет запускать Explorash.</string>
+    <string name="m4_pin_shortcut">Добавить ярлык</string>
+    <string name="m4_pin_requested">Запрос на добавление ярлыка отправлен лаунчеру.</string>
+    <string name="m4_pin_failed">Лаунчер не принял запрос на добавление ярлыка.</string>
+    <string name="m4_pin_error">Не удалось добавить значок: %1$s</string>
+    <string name="m4_icon_aqua">Aqua</string>
+    <string name="m4_icon_premium">Premium</string>
+    <string name="m4_icon_owl">Сова</string>
+    <string name="m4_icon_green_folder">Зелёная папка</string>
 </resources>

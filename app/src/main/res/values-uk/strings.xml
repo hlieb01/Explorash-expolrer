@@ -243,4 +243,23 @@
     <string name="m3a_api_error">Помилка API Termux: %1$d</string>
     <string name="m3a_api_error_guidance">Перевірте дозвіл Run commands in Termux environment для Explorash і значення allow-external-apps = true у ~/.termux/termux.properties, а потім перезапустіть Termux. Якщо помилка не зникне, перевірте сумісність джерел встановлення та підписів програм. Це рекомендації для перевірки, а не підтверджена причина.</string>
     <string name="app_name">Explorash</string>
+    <string name="m4_vektor_workshop">VektorWorkshop</string>
+    <string name="m4_icon_active_named">Активна іконка: %1$s</string>
+    <string name="m4_builtin_icons">Вбудовані іконки запуску</string>
+    <string name="m4_icon_active">Активна</string>
+    <string name="m4_use_icon">Використати</string>
+    <string name="m4_remote_icons">Іконки спільноти</string>
+    <string name="m4_refresh_catalog">Оновити каталог</string>
+    <string name="m4_catalog_loading">Завантаження віддалених іконок…</string>
+    <string name="m4_catalog_error">Не вдалося завантажити каталог іконок (%1$s).</string>
+    <string name="m4_catalog_empty">У index.yaml немає іконок спільноти.</string>
+    <string name="m4_catalog_hint">Закріпіть іконку спільноти як ярлик на головному екрані. Він запускатиме Explorash.</string>
+    <string name="m4_pin_shortcut">Закріпити ярлик</string>
+    <string name="m4_pin_requested">Запит на закріплення ярлика надіслано лаунчеру.</string>
+    <string name="m4_pin_failed">Лаунчер не прийняв запит на закріплення ярлика.</string>
+    <string name="m4_pin_error">Не вдалося закріпити іконку: %1$s</string>
+    <string name="m4_icon_aqua">Aqua</string>
+    <string name="m4_icon_premium">Premium</string>
+    <string name="m4_icon_owl">Сова</string>
+    <string name="m4_icon_green_folder">Зелена папка</string>
 </resources>

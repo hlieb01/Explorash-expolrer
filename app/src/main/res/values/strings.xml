@@ -243,4 +243,23 @@
     <string name="m3g_current_language">Current language: %1$s</string>
     <string name="m3a_api_error">Termux API error: %1$d</string>
     <string name="m3a_api_error_guidance">Check the Run commands in Termux environment permission for Explorash and allow-external-apps = true in ~/.termux/termux.properties, then restart Termux. If it still fails, check whether both apps came from compatible sources and use compatible signing keys. These are checks, not a confirmed cause.</string>
+    <string name="m4_vektor_workshop">VektorWorkshop</string>
+    <string name="m4_icon_active_named">Active icon: %1$s</string>
+    <string name="m4_builtin_icons">Built-in launcher icons</string>
+    <string name="m4_icon_active">Active</string>
+    <string name="m4_use_icon">Use icon</string>
+    <string name="m4_remote_icons">Community icons</string>
+    <string name="m4_refresh_catalog">Refresh catalog</string>
+    <string name="m4_catalog_loading">Loading remote icons…</string>
+    <string name="m4_catalog_error">Could not load icon catalog (%1$s).</string>
+    <string name="m4_catalog_empty">No community icons are listed in index.yaml.</string>
+    <string name="m4_catalog_hint">Pin a community icon as a launcher shortcut. It will open Explorash.</string>
+    <string name="m4_pin_shortcut">Pin shortcut</string>
+    <string name="m4_pin_requested">Shortcut pin request sent to the launcher.</string>
+    <string name="m4_pin_failed">The launcher did not accept the shortcut request.</string>
+    <string name="m4_pin_error">Could not pin icon: %1$s</string>
+    <string name="m4_icon_aqua">Aqua</string>
+    <string name="m4_icon_premium">Premium</string>
+    <string name="m4_icon_owl">Owl</string>
+    <string name="m4_icon_green_folder">Green Folder</string>
 </resources>

@@ -89,6 +89,7 @@ import com.explorash.app.ui.browser.InternalViewer
 import com.explorash.app.ui.dashboard.ExplorashDashboard
 import com.explorash.app.ui.permissions.AllFilesAccessGate
 import com.explorash.app.ui.settings.ThemeSettingsScreen
+import com.explorash.app.ui.settings.VektorWorkshopScreen
 import com.explorash.app.ui.theme.ExplorashTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -386,6 +387,7 @@ private fun ExplorashApp(
                     modifier = Modifier.fillMaxSize(),
                     onOpenSyntaxStore = { auxiliaryDestination = "SYNTAX_STORE" },
                     onOpenLangWorkshop = { auxiliaryDestination = "LANG_WORKSHOP" },
+                    onOpenVektorWorkshop = { auxiliaryDestination = "VEKTOR_WORKSHOP" },
                     selectedLanguage = selectedLanguage,
                 )
                 "LANG_WORKSHOP" -> LangWorkshopScreen(
@@ -394,6 +396,10 @@ private fun ExplorashApp(
                     onSelectLanguage = onSelectLanguage,
                 )
                 "SYNTAX_STORE" -> SyntaxHighlightStoreScreen(modifier = Modifier.fillMaxSize())
+                "VEKTOR_WORKSHOP" -> VektorWorkshopScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onBack = { auxiliaryDestination = "SETTINGS" },
+                )
                 "ACCESS" -> PrivilegedAccessStatusScreen(modifier = Modifier.fillMaxSize())
             }
         }

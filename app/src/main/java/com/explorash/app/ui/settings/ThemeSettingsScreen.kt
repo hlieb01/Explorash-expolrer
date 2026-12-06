@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +39,7 @@ fun ThemeSettingsScreen(
     modifier: Modifier = Modifier,
     onOpenSyntaxStore: () -> Unit = {},
     onOpenLangWorkshop: () -> Unit = {},
+    onOpenVektorWorkshop: () -> Unit = {},
     selectedLanguage: String = "en",
 ) {
     val context = LocalContext.current
@@ -109,33 +109,13 @@ fun ThemeSettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (selectedIcon == AppIconChoice.CLASSIC) {
-                    Button(onClick = {}, modifier = Modifier.weight(1f), enabled = false) {
-                        Text(stringResource(AppIconChoice.CLASSIC.titleRes))
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = {
-                            AppIconController.set(context, AppIconChoice.CLASSIC)
-                            selectedIcon = AppIconChoice.CLASSIC
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(AppIconChoice.CLASSIC.titleRes)) }
-                }
-                if (selectedIcon == AppIconChoice.MODERN) {
-                    Button(onClick = {}, modifier = Modifier.weight(1f), enabled = false) {
-                        Text(stringResource(AppIconChoice.MODERN.titleRes))
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = {
-                            AppIconController.set(context, AppIconChoice.MODERN)
-                            selectedIcon = AppIconChoice.MODERN
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(AppIconChoice.MODERN.titleRes)) }
-                }
+            Text(
+                stringResource(R.string.m4_icon_active_named, stringResource(selectedIcon.titleRes)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onOpenVektorWorkshop, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.m4_vektor_workshop))
             }
 
             OutlinedButton(onClick = onOpenSyntaxStore, modifier = Modifier.fillMaxWidth()) {
