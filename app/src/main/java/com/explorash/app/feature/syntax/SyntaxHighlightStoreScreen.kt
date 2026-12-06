@@ -1,6 +1,8 @@
 package com.explorash.app.feature.syntax
 
+import com.explorash.app.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,8 +75,8 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
                 installed.clear()
                 fresh.forEach { bundle -> if (repository.isInstalled(bundle)) installed.add(bundle.id) }
             } catch (e: Exception) {
-                error = e.message?.let { "Could not load the syntax bundle manifest: $it" }
-                    ?: "Could not load the syntax bundle manifest. Check your connection and retry."
+                error = e.message?.let { context.getString(R.string.m3a_manifest_error, it) }
+                    ?: context.getString(R.string.m3a_manifest_retry)
             } finally {
                 loading = false
             }
@@ -88,13 +90,13 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Syntax Highlight Store") },
+                title = { Text("${stringResource(R.string.m3a_syntax_title)}") },
                 actions = {
                     IconButton(onClick = { refresh() }, enabled = !loading) {
                         if (loading) {
                             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                         } else {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refetch Manifest")
+                            Icon(Icons.Default.Refresh, contentDescription = "${stringResource(R.string.m3a_refetch)}")
                         }
                     }
                 },
@@ -109,14 +111,14 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     CircularProgressIndicator()
                 }
-                Text("Loading available syntax bundles…", style = MaterialTheme.typography.bodyMedium)
+                Text("${stringResource(R.string.m3a_loading_bundles)}", style = MaterialTheme.typography.bodyMedium)
             }
             error?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                Button(enabled = !loading, onClick = { refresh() }) { Text("Retry") }
+                Button(enabled = !loading, onClick = { refresh() }) { Text("${stringResource(R.string.m3a_retry_en)}") }
             }
             if (!loading && error == null && bundles.isEmpty()) {
-                Text("No syntax bundles are currently listed. Use the refresh button to check again.", style = MaterialTheme.typography.bodyMedium)
+                Text("${stringResource(R.string.m3a_no_bundles)}", style = MaterialTheme.typography.bodyMedium)
             }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 280.dp),
@@ -133,7 +135,7 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
                             ) {
                                 AsyncImage(
                                     model = normalizedIconUrl(bundle.iconUrl),
-                                    contentDescription = "${bundle.title} icon",
+                                    contentDescription = stringResource(R.string.m3a_bundle_icon, bundle.title),
                                     modifier = Modifier.size(52.dp),
                                 )
                                 Column(Modifier.weight(1f)) {
@@ -142,7 +144,7 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
                                 }
                             }
                             Text(
-                                "File types: ${bundle.highlights.map { it.fileType }.distinct().joinToString()}",
+                                stringResource(R.string.m3a_file_types, bundle.highlights.map { it.fileType }.distinct().joinToString()),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             val isInstalled = bundle.id in installed
@@ -156,7 +158,11 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
                                             repository.install(bundle)
                                             if (bundle.id !in installed) installed.add(bundle.id)
                                         } catch (e: Exception) {
-                                            error = "Could not install ${bundle.title}: ${e.message ?: "download or validation failed"}"
+                                            error = context.getString(
+                                                R.string.m3a_install_bundle_error,
+                                                bundle.title,
+                                                e.message ?: context.getString(R.string.m3a_download_validation_failed),
+                                            )
                                         } finally {
                                             operation = null
                                         }
@@ -164,9 +170,9 @@ fun SyntaxHighlightStoreScreen(modifier: Modifier = Modifier) {
                                 },
                             ) {
                                 Text(when {
-                                    isInstalled -> "Installed"
-                                    operation == bundle.id -> "Installing…"
-                                    else -> "Install"
+                                    isInstalled -> "${stringResource(R.string.m3a_installed)}"
+                                    operation == bundle.id -> "${stringResource(R.string.m3a_installing)}"
+                                    else -> "${stringResource(R.string.m3a_install_bundle)}"
                                 })
                             }
                         }

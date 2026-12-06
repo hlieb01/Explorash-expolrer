@@ -39,6 +39,8 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.explorash.app.R
 import com.explorash.app.core.fs.FileRepository
 import com.explorash.app.feature.syntax.HighlightRule
 import com.explorash.app.feature.syntax.SyntaxHighlightStoreRepository
@@ -66,7 +68,7 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit,
             text = repository.readText(file)
             installedRules = SyntaxHighlightStoreRepository(context).findInstalledRules(file.name)?.rules
         } catch (e: Exception) {
-            error = e.message ?: "Не вдалося прочитати файл"
+            error = e.message ?: context.getString(R.string.m3d_file_read_error)
             installedRules = null
         } finally {
             isLoading = false
@@ -79,7 +81,7 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit,
     BackHandler(onBack = ::requestBack)
 
     Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
-        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = ::requestBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = ::requestBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.m3d_back)) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
     }) { innerPadding ->
     Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -90,13 +92,13 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit,
                         dirty = false
                         error = null
                     } catch (e: Exception) {
-                        error = e.message ?: "Не вдалося зберегти файл"
+                        error = e.message ?: context.getString(R.string.m3d_file_save_error)
                     }
                 }
-            }) { Text("Зберегти") }
+            }) { Text(stringResource(R.string.m3d_save)) }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (isLoading) Text("Завантаження…") else BasicTextField(
+        if (isLoading) Text(stringResource(R.string.m3d_loading)) else BasicTextField(
             value = text,
             onValueChange = { text = it; dirty = true },
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -108,10 +110,10 @@ fun TextEditorScreen(file: File, repository: FileRepository, onBack: () -> Unit,
 
     if (showBackConfirmation) AlertDialog(
         onDismissRequest = { showBackConfirmation = false },
-        title = { Text("Незбережені зміни") },
-        text = { Text("Вийти без збереження змін?") },
-        confirmButton = { TextButton(onClick = onBack) { Text("Вийти") } },
-        dismissButton = { TextButton(onClick = { showBackConfirmation = false }) { Text("Залишитися") } },
+        title = { Text(stringResource(R.string.m3d_unsaved_changes)) },
+        text = { Text(stringResource(R.string.m3d_exit_without_saving)) },
+        confirmButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.m3d_exit)) } },
+        dismissButton = { TextButton(onClick = { showBackConfirmation = false }) { Text(stringResource(R.string.m3d_stay)) } },
     )
 }
 

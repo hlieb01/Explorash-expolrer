@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.explorash.app.core.fs.FileRepository
@@ -67,6 +68,9 @@ import com.explorash.app.feature.archive.ArchiveRepository
 import com.explorash.app.feature.archive.ArchiveViewerScreen
 import com.explorash.app.feature.apps.ApkInstaller
 import com.explorash.app.feature.ftp.FtpServerScreen
+import com.explorash.app.feature.language.ExplorashLocaleProvider
+import com.explorash.app.feature.language.LangWorkshopScreen
+import com.explorash.app.feature.language.LocalePreferences
 import com.explorash.app.feature.media.AudioPlayerScreen
 import com.explorash.app.feature.media.ImageViewerScreen
 import com.explorash.app.feature.media.TextEditorScreen
@@ -99,15 +103,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            ExplorashTheme {
-                AllFilesAccessGate { ExplorashApp() }
+            var selectedLanguage by rememberSaveable {
+                mutableStateOf(LocalePreferences.get(this@MainActivity))
+            }
+            ExplorashLocaleProvider(language = selectedLanguage) {
+                ExplorashTheme {
+                    AllFilesAccessGate {
+                        ExplorashApp(
+                            selectedLanguage = selectedLanguage,
+                            onSelectLanguage = { language ->
+                                LocalePreferences.set(applicationContext, language)
+                                selectedLanguage = language
+                            },
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-private enum class WorkspaceKind(val title: String) {
-    STORAGE("Storage"), CONSOLE("Console"), FTP("FTP"), SAFE("Safe"), VIEWER("Viewer"),
+private enum class WorkspaceKind(val titleRes: Int) {
+    STORAGE(R.string.m3f_workspace_storage), CONSOLE(R.string.m3f_workspace_console), FTP(R.string.m3f_workspace_ftp), SAFE(R.string.m3f_workspace_safe), VIEWER(R.string.m3f_workspace_viewer),
 }
 
 private sealed interface WorkspaceRoute {
@@ -125,7 +142,10 @@ private class WorkspaceTab(val id: Long, val kind: WorkspaceKind, val startPath:
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun ExplorashApp() {
+private fun ExplorashApp(
+    selectedLanguage: String,
+    onSelectLanguage: (String) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val fileRepository = remember(context) { FileRepository(SelectedPrivilegedFileManager(context)) }
@@ -197,9 +217,9 @@ private fun ExplorashApp() {
                 val update = UpdateRepository(UPDATE_JSON_URL).fetch()
                 val current = context.packageManager.getPackageInfo(context.packageName, 0)
                 if (update.versionCode > current.longVersionCode) updateDialog = update
-                else updateNotice = "Explorash is up to date (${current.versionName ?: "current version"})."
+                else updateNotice = context.getString(R.string.m3f_up_to_date, current.versionName ?: context.getString(R.string.m3f_current_version))
             } catch (error: Exception) {
-                updateNotice = "Update check failed: ${error.message ?: error.javaClass.simpleName}"
+                updateNotice = context.getString(R.string.m3f_update_check_failed, error.message ?: error.javaClass.simpleName)
             } finally { checkingUpdate = false }
         }
     }
@@ -209,7 +229,7 @@ private fun ExplorashApp() {
         if (file != null && ApkInstaller.canRequestUnknownSources(context)) {
             scope.launch {
                 try { context.startActivity(ApkInstaller.createInstallIntent(context, file)); downloadedApk = null }
-                catch (error: Exception) { updateNotice = error.message ?: "Unable to open package installer" }
+                catch (error: Exception) { updateNotice = error.message ?: context.getString(R.string.m3f_installer_open_failed) }
             }
         }
     }
@@ -226,8 +246,8 @@ private fun ExplorashApp() {
                     if (it != null && it.moveToFirst() && it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL) {
                         val apk = File(receiveContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "explorash-${target.second}.apk")
                         if (apk.isFile) { downloadedApk = apk; updateNotice = null }
-                        else updateNotice = "Download completed, but the APK file is missing."
-                    } else updateNotice = "Update download failed. Please check your network and try again."
+                        else updateNotice = receiveContext.getString(R.string.m3f_download_apk_missing)
+                    } else updateNotice = receiveContext.getString(R.string.m3f_download_failed)
                 }
                 downloadTarget = null
             }
@@ -237,7 +257,10 @@ private fun ExplorashApp() {
     }
 
     BackHandler(enabled = auxiliaryDestination != null) {
-        auxiliaryDestination = if (auxiliaryDestination == "SYNTAX_STORE") "SETTINGS" else null
+        auxiliaryDestination = when (auxiliaryDestination) {
+            "SYNTAX_STORE", "LANG_WORKSHOP" -> "SETTINGS"
+            else -> null
+        }
     }
 
     val selectedIndex = pagerState.currentPage.coerceIn(0, workspaces.lastIndex)
@@ -249,7 +272,7 @@ private fun ExplorashApp() {
             is WorkspaceRoute.Audio -> route.file.name
             is WorkspaceRoute.Video -> route.file.name
             is WorkspaceRoute.Archive -> route.file.name
-            is WorkspaceRoute.Sql -> "SQL · ${route.file.name}"
+            is WorkspaceRoute.Sql -> context.getString(R.string.m3f_sql_file_title, route.file.name)
         }
     } else null
 
@@ -259,18 +282,18 @@ private fun ExplorashApp() {
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text(viewerTitle?.let { "Explorash · $it" } ?: "Explorash", maxLines = 1) },
+                    title = { Text(viewerTitle?.let { context.getString(R.string.m3f_app_title_with_page, it) } ?: context.getString(R.string.m3f_app_name), maxLines = 1) },
                     actions = {
                         IconButton(onClick = ::checkForUpdate, enabled = !checkingUpdate) {
-                            Icon(Icons.Filled.SystemUpdateAlt, contentDescription = "Check for updates")
+                            Icon(Icons.Filled.SystemUpdateAlt, contentDescription = stringResource(R.string.m3f_check_updates))
                         }
                         Box {
-                            IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                            IconButton(onClick = { menuExpanded = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.m3f_more)) }
                             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                DropdownMenuItem(text = { Text("Dashboard") }, onClick = { menuExpanded = false; auxiliaryDestination = "HOME" })
-                                DropdownMenuItem(text = { Text("Settings and themes") }, onClick = { menuExpanded = false; auxiliaryDestination = "SETTINGS" })
-                                DropdownMenuItem(text = { Text("Root / Shizuku access") }, onClick = { menuExpanded = false; auxiliaryDestination = "ACCESS" })
-                                DropdownMenuItem(text = { Text(if (checkingUpdate) "Checking…" else "Check for updates") }, enabled = !checkingUpdate, onClick = { menuExpanded = false; checkForUpdate() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.m3f_dashboard)) }, onClick = { menuExpanded = false; auxiliaryDestination = "HOME" })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.m3f_settings_themes)) }, onClick = { menuExpanded = false; auxiliaryDestination = "SETTINGS" })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.m3f_root_access)) }, onClick = { menuExpanded = false; auxiliaryDestination = "ACCESS" })
+                                DropdownMenuItem(text = { Text(if (checkingUpdate) stringResource(R.string.m3f_checking) else stringResource(R.string.m3f_check_updates)) }, enabled = !checkingUpdate, onClick = { menuExpanded = false; checkForUpdate() })
                             }
                         }
                     },
@@ -291,7 +314,7 @@ private fun ExplorashApp() {
                                 is WorkspaceRoute.Video -> route.file.name
                                 else -> null
                             }
-                            val label = viewerName ?: if (totalSameType > 1) "${tab.kind.title} $sameTypeOrdinal" else tab.kind.title
+                            val label = viewerName ?: if (totalSameType > 1) context.getString(R.string.m3f_workspace_numbered, stringResource(tab.kind.titleRes), sameTypeOrdinal) else stringResource(tab.kind.titleRes)
                             Tab(selected = index == selectedIndex, onClick = {
                                 auxiliaryDestination = null
                                 scope.launch { pagerState.animateScrollToPage(index) }
@@ -309,7 +332,7 @@ private fun ExplorashApp() {
                                     Text(label, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
                                     if (workspaces.size > 1) {
                                         IconButton(onClick = { closeWorkspace(index) }, modifier = Modifier.size(28.dp)) {
-                                            Icon(Icons.Filled.Close, contentDescription = "Close $label", modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.m3f_close_tab, label), modifier = Modifier.size(16.dp))
                                         }
                                     }
                                 }
@@ -317,11 +340,11 @@ private fun ExplorashApp() {
                         }
                     }
                     Box {
-                        IconButton(onClick = { addMenuExpanded = true }) { Icon(Icons.Filled.Add, contentDescription = "New workspace") }
+                        IconButton(onClick = { addMenuExpanded = true }) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.m3f_new_workspace)) }
                         DropdownMenu(expanded = addMenuExpanded, onDismissRequest = { addMenuExpanded = false }) {
                             WorkspaceKind.entries.filter { it != WorkspaceKind.VIEWER }.forEach { kind ->
                                 DropdownMenuItem(
-                                    text = { Text(kind.title) },
+                                    text = { Text(stringResource(kind.titleRes)) },
                                     leadingIcon = { Icon(if (kind == WorkspaceKind.CONSOLE) Icons.Filled.Code else if (kind == WorkspaceKind.SAFE) Icons.Filled.Lock else Icons.Filled.Folder, contentDescription = null) },
                                     onClick = { addMenuExpanded = false; addWorkspace(kind) },
                                 )
@@ -362,6 +385,13 @@ private fun ExplorashApp() {
                 "SETTINGS" -> ThemeSettingsScreen(
                     modifier = Modifier.fillMaxSize(),
                     onOpenSyntaxStore = { auxiliaryDestination = "SYNTAX_STORE" },
+                    onOpenLangWorkshop = { auxiliaryDestination = "LANG_WORKSHOP" },
+                    selectedLanguage = selectedLanguage,
+                )
+                "LANG_WORKSHOP" -> LangWorkshopScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    selectedLanguage = selectedLanguage,
+                    onSelectLanguage = onSelectLanguage,
                 )
                 "SYNTAX_STORE" -> SyntaxHighlightStoreScreen(modifier = Modifier.fillMaxSize())
                 "ACCESS" -> PrivilegedAccessStatusScreen(modifier = Modifier.fillMaxSize())
@@ -375,33 +405,33 @@ private fun ExplorashApp() {
                 val id = ApkUpdateDownloader.enqueue(context, available)
                 downloadTarget = id to available.versionCode
                 updateDialog = null
-                updateNotice = "Downloading Explorash ${available.versionName}…"
-            } catch (error: Exception) { updateNotice = error.message ?: "Could not start APK download" }
+                updateNotice = context.getString(R.string.m3f_downloading_update, available.versionName)
+            } catch (error: Exception) { updateNotice = error.message ?: context.getString(R.string.m3f_download_start_failed) }
         }
     }
 
     downloadedApk?.let { file ->
         AlertDialog(
             onDismissRequest = { downloadedApk = null },
-            title = { Text("Update ready to install") },
-            text = { Text("The APK will be handed to Android's package installer. Installation requires your confirmation.") },
+            title = { Text(stringResource(R.string.m3f_update_ready)) },
+            text = { Text(stringResource(R.string.m3f_install_explanation)) },
             confirmButton = { TextButton(onClick = {
                 if (!ApkInstaller.canRequestUnknownSources(context)) installSettings.launch(ApkInstaller.unknownSourcesSettingsIntent(context))
                 else scope.launch {
                     try { context.startActivity(ApkInstaller.createInstallIntent(context, file)); downloadedApk = null }
-                    catch (error: Exception) { updateNotice = error.message ?: "Unable to open package installer" }
+                    catch (error: Exception) { updateNotice = error.message ?: context.getString(R.string.m3f_installer_open_failed) }
                 }
-            }) { Text("Install") } },
-            dismissButton = { TextButton(onClick = { downloadedApk = null }) { Text("Later") } },
+            }) { Text(stringResource(R.string.m3f_install)) } },
+            dismissButton = { TextButton(onClick = { downloadedApk = null }) { Text(stringResource(R.string.m3f_later)) } },
         )
     }
 
     updateNotice?.let { message ->
         AlertDialog(
             onDismissRequest = { updateNotice = null },
-            title = { Text("Updater") },
+            title = { Text(stringResource(R.string.m3f_updater)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { updateNotice = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { updateNotice = null }) { Text(stringResource(R.string.m3f_ok)) } },
         )
     }
 }
@@ -432,7 +462,7 @@ private fun WorkspacePage(
                 val safeFolder = remember(context) { File(context.filesDir, "explorash-safe").apply { mkdirs() } }
                 Column(Modifier.fillMaxSize()) {
                     Text(
-                        "Safe stores files in Explorash's Android app-private folder. Other apps are isolated by Android's app sandbox; files are not separately encrypted.",
+                        stringResource(R.string.m3f_safe_explanation),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -449,7 +479,7 @@ private fun WorkspacePage(
                     )
                 }
             }
-            WorkspaceKind.VIEWER -> Text("Просмотрщик закрыт")
+            WorkspaceKind.VIEWER -> Text(stringResource(R.string.m3f_viewer_closed))
         }
     }
 }

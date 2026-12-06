@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.explorash.app.R
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
@@ -59,7 +61,7 @@ fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit
         try {
             val safeName = file.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
             playableFile = repository.materializeForPlayback(file, File(context.cacheDir, "audio-cache/${file.name.hashCode()}-$safeName"))
-        } catch (e: Exception) { connectionError = e.message ?: "Unable to prepare audio file" }
+        } catch (e: Exception) { connectionError = e.message ?: context.getString(R.string.m3d_audio_prepare_error) }
     }
 
     BackHandler(onBack = onBack)
@@ -79,9 +81,9 @@ fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit
                     connectionError = null
                 }
             } catch (e: ExecutionException) {
-                connectionError = e.cause?.message ?: "Не вдалося підключитися до аудіосервісу"
+                connectionError = e.cause?.message ?: context.getString(R.string.m3d_audio_connect_error)
             } catch (e: Exception) {
-                connectionError = e.message ?: "Не вдалося підключитися до аудіосервісу"
+                connectionError = e.message ?: context.getString(R.string.m3d_audio_connect_error)
             }
         }, ContextCompat.getMainExecutor(context))
         onDispose {
@@ -115,7 +117,7 @@ fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit
     }
 
     Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
-        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.m3d_back)) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
     }) { innerPadding ->
     Column(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (playableFile == null && connectionError == null) CircularProgressIndicator()
@@ -132,7 +134,7 @@ fun AudioPlayerScreen(file: File, repository: FileRepository, onBack: () -> Unit
         }
         Button(enabled = controller != null, onClick = {
             controller?.let { if (it.isPlaying) it.pause() else it.play() }
-        }) { Text(if (playing) "Пауза" else "Відтворити") }
+        }) { Text(if (playing) stringResource(R.string.m3d_pause) else stringResource(R.string.m3d_play)) }
     }
     }
 }

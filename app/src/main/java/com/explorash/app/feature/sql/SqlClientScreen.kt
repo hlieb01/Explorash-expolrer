@@ -33,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.explorash.app.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.explorash.app.core.fs.FileRepository
@@ -54,7 +56,7 @@ fun SqlClientScreen(
     var query by remember(databaseFile.absolutePath) {
         mutableStateOf("SELECT name, type FROM sqlite_master ORDER BY type, name LIMIT 100")
     }
-    var output by remember(databaseFile.absolutePath) { mutableStateOf("Enter a read-only SELECT, WITH, or PRAGMA query.") }
+    var output by remember(databaseFile.absolutePath) { mutableStateOf(context.getString(R.string.m3b_sql_initial_output)) }
     var error by remember(databaseFile.absolutePath) { mutableStateOf<String?>(null) }
     var running by remember(databaseFile.absolutePath) { mutableStateOf(false) }
 
@@ -62,7 +64,7 @@ fun SqlClientScreen(
     fun runQuery() {
         val sql = query.trim().trimEnd(';')
         if (sql.isBlank() || !Regex("^(SELECT|WITH|PRAGMA)\\b", RegexOption.IGNORE_CASE).containsMatchIn(sql)) {
-            error = "This read-only client accepts SELECT, WITH, or PRAGMA statements only."
+            error = context.getString(R.string.m3b_sql_readonly_error)
             return
         }
         scope.launch {
@@ -93,7 +95,7 @@ fun SqlClientScreen(
                                 rowCount++
                                 if (text.length >= MAX_OUTPUT_CHARS) { truncated = true; break }
                             }
-                            if (truncated) text.append("\nOutput truncated at $MAX_ROWS rows / $MAX_OUTPUT_CHARS characters.\n")
+                            if (truncated) text.append("\n").append(context.getString(R.string.m3b_sql_truncated, MAX_ROWS, MAX_OUTPUT_CHARS)).append("\n")
                             text.toString().take(MAX_OUTPUT_CHARS)
                         }
                     } finally { db.close() }
@@ -106,24 +108,24 @@ fun SqlClientScreen(
     }
 
     Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
-        TopAppBar(title = { Column { Text(databaseFile.name); Text("SQLite · read only", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
-            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") } },
+        TopAppBar(title = { Column { Text(databaseFile.name); Text(stringResource(R.string.m3b_sql_readonly_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.m3b_sql_back)) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
     }) { innerPadding ->
     Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Queries do not modify the database. Use SELECT, WITH or PRAGMA.", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.m3b_sql_query_hint), style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("SQL query") },
+            label = { Text(stringResource(R.string.m3b_sql_query_label)) },
             minLines = 3,
             maxLines = 7,
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         )
         Button(onClick = ::runQuery, enabled = !running, modifier = Modifier.fillMaxWidth()) {
             if (running) CircularProgressIndicator(Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            Text(if (running) "Running…" else "Run query")
+            Text(stringResource(if (running) R.string.m3b_sql_running else R.string.m3b_sql_run))
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Surface(modifier = Modifier.fillMaxWidth().weight(1f), color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {

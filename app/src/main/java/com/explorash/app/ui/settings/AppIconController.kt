@@ -3,11 +3,12 @@ package com.explorash.app.ui.settings
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import com.explorash.app.R
 
 /** Launcher aliases are mutually exclusive; the classic icon remains the fresh-install default. */
-enum class AppIconChoice(val title: String) {
-    CLASSIC("Классическая E"),
-    MODERN("Папка + терминал"),
+enum class AppIconChoice(val titleRes: Int) {
+    CLASSIC(R.string.m3g_icon_classic),
+    MODERN(R.string.m3g_icon_modern),
 }
 
 object AppIconController {

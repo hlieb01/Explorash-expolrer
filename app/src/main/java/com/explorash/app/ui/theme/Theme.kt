@@ -16,14 +16,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.explorash.app.R
 
 private const val THEME_PREFS = "explorash_theme_preferences"
 private const val THEME_KEY = "selected_theme"
 
-enum class ExplorashThemeMode(val preferenceValue: String, val title: String, val description: String) {
-    CLASSIC_CYAN("classic_cyan", "Classic Cyan", "Класична синьо-блакитна тема"),
-    AMOLED_DARK("amoled_dark", "AMOLED Dark", "Темна тема з чорним фоном"),
-    MATERIAL_YOU("material_you", "Material You", "Динамічні кольори системи Android");
+enum class ExplorashThemeMode(
+    val preferenceValue: String,
+    val titleRes: Int,
+    val descriptionRes: Int,
+) {
+    CLASSIC_CYAN("classic_cyan", R.string.m3g_theme_classic_title, R.string.m3g_theme_classic_description),
+    AMOLED_DARK("amoled_dark", R.string.m3g_theme_amoled_title, R.string.m3g_theme_amoled_description),
+    MATERIAL_YOU("material_you", R.string.m3g_theme_material_title, R.string.m3g_theme_material_description);
 
     companion object {
         fun fromPreference(value: String?): ExplorashThemeMode =

@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.explorash.app.R
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.explorash.app.core.fs.FileRepository
@@ -52,12 +54,12 @@ fun ImageViewerScreen(file: File, repository: FileRepository, onBack: () -> Unit
                 val safeName = file.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
                 repository.materializeForPlayback(file, File(context.cacheDir, "image-cache/${file.name.hashCode()}-$safeName"))
             }
-        } catch (error: Exception) { loadError = error.message ?: "Unable to load image" }
+        } catch (error: Exception) { loadError = error.message ?: context.getString(R.string.m3d_image_load_error) }
     }
     BackHandler(onBack = onBack)
 
     Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
-        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.m3d_back)) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
     }) { innerPadding ->
     Box(Modifier.fillMaxSize().padding(innerPadding).clipToBounds()) {
         when {

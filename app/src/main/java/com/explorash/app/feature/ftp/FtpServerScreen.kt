@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.explorash.app.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +42,7 @@ fun FtpServerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("FTP") },
+                title = { Text(stringResource(R.string.m3b_ftp_server_title)) },
                 navigationIcon = {
                     TextButton(onClick = onBack) { Text("←") }
                 },
@@ -55,12 +57,12 @@ fun FtpServerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("FTP server", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Встроенный FTP-сервер запускается только после нажатия Start. Домашняя папка: ${FtpServerService.FTP_HOME}")
+            Text(stringResource(R.string.m3b_ftp_server_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.m3b_ftp_intro, FtpServerService.FTP_HOME))
 
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Text(
-                    "Предупреждение: обычный FTP не шифрует пароли или данные. Запускайте сервер только в доверенной локальной сети (trusted LAN); не используйте в публичных сетях или через интернет.",
+                    stringResource(R.string.m3b_ftp_warning),
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     style = MaterialTheme.typography.bodyMedium,
@@ -69,20 +71,20 @@ fun FtpServerScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
 
             if (!state.running) {
-                Button(onClick = { FtpServerService.start(context) }, modifier = Modifier.fillMaxWidth()) { Text("Start FTP server") }
-                state.error?.let { Text("Ошибка запуска: $it", color = MaterialTheme.colorScheme.error) }
+                Button(onClick = { FtpServerService.start(context) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.m3b_ftp_start)) }
+                state.error?.let { Text(stringResource(R.string.m3b_ftp_start_error, it), color = MaterialTheme.colorScheme.error) }
             } else {
-                OutlinedButton(onClick = { FtpServerService.stop(context) }, modifier = Modifier.fillMaxWidth()) { Text("Stop server") }
-                val url = state.address?.let { "ftp://$it:${FtpServerService.FTP_PORT}/" } ?: "IPv4-адрес не обнаружен"
-                Credential("URL", url)
-                Credential("Username", state.username ?: FtpServerService.FTP_USERNAME)
-                Credential("Password (только этот запуск)", state.password ?: "Подготовка…")
+                OutlinedButton(onClick = { FtpServerService.stop(context) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.m3b_ftp_stop)) }
+                val url = state.address?.let { "ftp://$it:${FtpServerService.FTP_PORT}/" } ?: stringResource(R.string.m3b_ftp_ipv4_not_found)
+                Credential(stringResource(R.string.m3b_ftp_url_label), url)
+                Credential(stringResource(R.string.m3b_ftp_username_label), state.username ?: FtpServerService.FTP_USERNAME)
+                Credential(stringResource(R.string.m3b_ftp_password_session), state.password ?: stringResource(R.string.m3b_ftp_preparing))
                 Text(
-                    "IPv4: ${state.address ?: "не обнаружен — проверьте подключение к Wi-Fi/LAN"}",
+                    stringResource(R.string.m3b_ftp_ipv4_line, state.address ?: stringResource(R.string.m3b_ftp_ipv4_connection_hint)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text("FTP порт: ${FtpServerService.FTP_PORT} · Passive data ports: ${FtpServerService.PASSIVE_PORT_RANGE}", style = MaterialTheme.typography.bodySmall)
-                Text("Аккаунт anonymous отключён. Сервер доступен, пока активна постоянная нотификация.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.m3b_ftp_ports, FtpServerService.FTP_PORT, FtpServerService.PASSIVE_PORT_RANGE), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.m3b_ftp_anonymous_disabled), style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(4.dp))
         }

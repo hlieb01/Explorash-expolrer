@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.explorash.app.R
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
@@ -53,7 +55,7 @@ fun VideoPlayerScreen(file: File, repository: FileRepository, active: Boolean, o
                 File(context.cacheDir, "video-cache/${file.name.hashCode()}-$safeName"),
             )
         } catch (error: Exception) {
-            loadError = error.message ?: "Unable to prepare video file"
+            loadError = error.message ?: context.getString(R.string.m3d_video_prepare_error)
         }
     }
 
@@ -85,7 +87,7 @@ fun VideoPlayerScreen(file: File, repository: FileRepository, active: Boolean, o
     }
 
     Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, topBar = {
-        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Назад") } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
+        TopAppBar(title = { Text(file.name, maxLines = 1) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.m3d_back)) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
     }) { innerPadding ->
     Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
         when {

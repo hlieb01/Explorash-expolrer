@@ -1,6 +1,8 @@
 package com.explorash.app.feature.privileged
 
 import android.content.pm.PackageManager
+import com.explorash.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,8 +50,8 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
         shizukuRunning = try { Shizuku.pingBinder() } catch (_: Exception) { false }
         shizukuGranted = shizukuRunning && try { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Exception) { false }
         message = when {
-            !shizukuRunning -> "Shizuku service is unavailable"
-            !shizukuGranted -> "Shizuku permission has not been granted"
+            !shizukuRunning -> context.getString(R.string.m3a_shizuku_unavailable_msg)
+            !shizukuGranted -> context.getString(R.string.m3a_shizuku_no_permission)
             else -> null
         }
     }
@@ -59,7 +61,7 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopAppBar(title = { Text("Privileged access") }) }
+        topBar = { TopAppBar(title = { Text("${stringResource(R.string.m3a_priv_title)}") }) }
     ) { innerPadding ->
         Column(
             modifier = Modifier.padding(innerPadding).padding(16.dp),
@@ -70,40 +72,40 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
                     Text(segment, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            StatusCard("Shizuku · ADB/shell (не Root)", when {
-                !shizukuRunning -> "Unavailable"
-                shizukuGranted -> "Ready (ADB shell identity; Root не предоставляется)"
-                else -> "Available; permission required"
+            StatusCard("${stringResource(R.string.m3a_shizuku_title)}", when {
+                !shizukuRunning -> "${stringResource(R.string.m3a_unavailable)}"
+                shizukuGranted -> "${stringResource(R.string.m3a_shizuku_ready)}"
+                else -> "${stringResource(R.string.m3a_permission_required)}"
             })
-            StatusCard("Root (libsu)", when (rootAvailable) {
-                true -> "Available"
-                false -> "Unavailable or denied"
-                null -> "Not checked"
+            StatusCard("${stringResource(R.string.m3a_root_title)}", when (rootAvailable) {
+                true -> stringResource(R.string.m3a_available)
+                false -> "${stringResource(R.string.m3a_root_denied)}"
+                null -> "${stringResource(R.string.m3a_not_checked)}"
             })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     if (shizukuRunning && !shizukuGranted) {
                         try {
                             Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST_CODE)
-                            message = "Shizuku permission request opened"
-                        } catch (e: Exception) { message = e.message ?: "Permission request failed" }
+                            message = context.getString(R.string.m3a_request_perm_opened)
+                        } catch (e: Exception) { message = e.message ?: context.getString(R.string.m3a_permission_failed) }
                     } else refresh()
-                }, enabled = shizukuRunning && !shizukuGranted) { Text("Request Shizuku permission") }
+                }, enabled = shizukuRunning && !shizukuGranted) { Text("${stringResource(R.string.m3a_request_perm)}") }
                 OutlinedButton(onClick = {
                     refresh()
-                    message = "Status refreshed"
-                }) { Text("Refresh") }
+                    message = context.getString(R.string.m3a_status_refreshed)
+                }) { Text("${stringResource(R.string.m3a_refresh)}") }
             }
             Button(onClick = {
                 scope.launch {
                     rootAvailable = withContext(Dispatchers.IO) {
                         runCatching { RootPrivilegedFileManager().availability().available }.getOrDefault(false)
                     }
-                    message = if (rootAvailable == true) "Root is available" else "Root is unavailable or permission was denied"
+                    message = if (rootAvailable == true) context.getString(R.string.m3a_root_available) else context.getString(R.string.m3a_root_unavailable)
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Check root") }
+            }, modifier = Modifier.fillMaxWidth()) { Text("${stringResource(R.string.m3a_check_root)}") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Use Root for restricted-file fallback", modifier = Modifier.weight(1f))
+                Text("${stringResource(R.string.m3a_root_fallback)}", modifier = Modifier.weight(1f))
                 Switch(checked = rootFallback, enabled = rootAvailable == true, onCheckedChange = {
                     rootFallback = it
                     PrivilegedAccessPreferences.setRootFallbackEnabled(context, it)
@@ -112,16 +114,16 @@ fun PrivilegedAccessStatusScreen(modifier: Modifier = Modifier) {
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             when {
                 shizukuRunning && shizukuGranted -> Text(
-                    "Shizuku готов: разрешение выдано для ADB/shell-доступа. Root для работы Shizuku не требуется.",
+                    "${stringResource(R.string.m3a_shizuku_ready_note)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
                 !shizukuRunning -> Text(
-                    "Shizuku неактивен. Запустите Shizuku через поддерживаемый способ (например, Wireless debugging или ADB) и обновите статус. Root — отдельный добровольный fallback.",
+                    "${stringResource(R.string.m3a_shizuku_inactive_note)}",
                     style = MaterialTheme.typography.bodySmall
                 )
                 else -> Text(
-                    "Shizuku доступен, но разрешение приложению ещё не выдано. Нажмите Request Shizuku permission; Root не требуется.",
+                    "${stringResource(R.string.m3a_shizuku_request_note)}",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,13 +29,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.explorash.app.R
 import com.explorash.app.ui.theme.ExplorashThemeMode
 import com.explorash.app.ui.theme.ExplorashThemePreferences
 
 /** Settings destination content; route to this screen from the app's existing navigation. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> Unit = {}) {
+fun ThemeSettingsScreen(
+    modifier: Modifier = Modifier,
+    onOpenSyntaxStore: () -> Unit = {},
+    onOpenLangWorkshop: () -> Unit = {},
+    selectedLanguage: String = "en",
+) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ExplorashThemePreferences.get(context)) }
     var selectedIcon by remember { mutableStateOf(AppIconController.current(context)) }
@@ -42,7 +49,7 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopAppBar(title = { Text("Settings") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.m3g_settings)) }) },
     ) { innerPadding ->
         Column(
             modifier = Modifier.fillMaxSize()
@@ -52,7 +59,7 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "Выберите цветовую схему приложения",
+                stringResource(R.string.m3g_theme_prompt),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
@@ -72,17 +79,17 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp)) {
-                            Text(mode.title, style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(mode.titleRes), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                mode.description,
+                                stringResource(mode.descriptionRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (mode == ExplorashThemeMode.MATERIAL_YOU) {
                                 Text(
                                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S)
-                                        "Доступно с Android 12 (API 31)"
-                                    else "На Android 11 используется палитра Classic Cyan",
+                                        stringResource(R.string.m3g_material_you_android12)
+                                    else stringResource(R.string.m3g_material_you_android11),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -96,16 +103,16 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
                 }
             }
 
-            Text("Иконка приложения", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.m3g_app_icon_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Выберите вариант значка Explorash на главном экране устройства.",
+                stringResource(R.string.m3g_app_icon_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (selectedIcon == AppIconChoice.CLASSIC) {
                     Button(onClick = {}, modifier = Modifier.weight(1f), enabled = false) {
-                        Text(AppIconChoice.CLASSIC.title)
+                        Text(stringResource(AppIconChoice.CLASSIC.titleRes))
                     }
                 } else {
                     OutlinedButton(
@@ -114,11 +121,11 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
                             selectedIcon = AppIconChoice.CLASSIC
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text(AppIconChoice.CLASSIC.title) }
+                    ) { Text(stringResource(AppIconChoice.CLASSIC.titleRes)) }
                 }
                 if (selectedIcon == AppIconChoice.MODERN) {
                     Button(onClick = {}, modifier = Modifier.weight(1f), enabled = false) {
-                        Text(AppIconChoice.MODERN.title)
+                        Text(stringResource(AppIconChoice.MODERN.titleRes))
                     }
                 } else {
                     OutlinedButton(
@@ -127,13 +134,21 @@ fun ThemeSettingsScreen(modifier: Modifier = Modifier, onOpenSyntaxStore: () -> 
                             selectedIcon = AppIconChoice.MODERN
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text(AppIconChoice.MODERN.title) }
+                    ) { Text(stringResource(AppIconChoice.MODERN.titleRes)) }
                 }
             }
 
             OutlinedButton(onClick = onOpenSyntaxStore, modifier = Modifier.fillMaxWidth()) {
-                Text("Syntax Highlight Store")
+                Text(stringResource(R.string.m3g_syntax_store))
             }
+            OutlinedButton(onClick = onOpenLangWorkshop, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.m3g_lang_workshop))
+            }
+            Text(
+                stringResource(R.string.m3g_current_language, selectedLanguage),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -37,8 +37,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.explorash.app.R
 import com.explorash.app.core.fs.StorageUsage
 import kotlin.math.roundToInt
 
@@ -63,11 +65,11 @@ fun StorageRing(
                 Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${(ratio * 100).roundToInt()}%", color = Color.White,
+            Text(stringResource(R.string.m3c_storage_percent_format, (ratio * 100).roundToInt()), color = Color.White,
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("занято", color = Color.White.copy(alpha = .86f),
+            Text(stringResource(R.string.m3c_storage_used_label), color = Color.White.copy(alpha = .86f),
                 style = MaterialTheme.typography.labelMedium)
-            Text("${decimalGb(usedBytes)} / ${decimalGb(totalBytes)} GB", color = Color.White,
+            Text(stringResource(R.string.m3c_storage_capacity_format, decimalGb(usedBytes), decimalGb(totalBytes)), color = Color.White,
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -84,7 +86,7 @@ fun ExplorashDashboard(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopAppBar(title = { Text("Dashboard") }) },
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.m3c_dashboard_title)) }) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize()
@@ -101,19 +103,19 @@ fun ExplorashDashboard(
                 Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 20.dp)) {
                     Text("Explorash", color = Color.White,
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Файлы и хранилище устройства", color = Color.White.copy(alpha = .9f),
+                    Text(stringResource(R.string.m3c_dashboard_subtitle), color = Color.White.copy(alpha = .9f),
                         style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(18.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         if (storageUsage == null) {
-                            Text("Загружаем данные хранилища…", color = Color.White)
+                            Text(stringResource(R.string.m3c_storage_loading), color = Color.White)
                         } else {
                             StorageRing(storageUsage.usedBytes, storageUsage.totalBytes)
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Свободно", color = Color.White.copy(alpha = .86f),
+                                Text(stringResource(R.string.m3c_storage_free), color = Color.White.copy(alpha = .86f),
                                     style = MaterialTheme.typography.labelMedium)
-                                Text("${decimalGb(storageUsage.availableBytes)} GB", color = Color.White,
+                                Text(stringResource(R.string.m3c_storage_available_format, decimalGb(storageUsage.availableBytes)), color = Color.White,
                                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             }
                         }
@@ -122,24 +124,24 @@ fun ExplorashDashboard(
             }
         }
         item {
-            Text("Быстрый доступ", modifier = Modifier.padding(horizontal = 18.dp),
+            Text(stringResource(R.string.m3c_quick_access), modifier = Modifier.padding(horizontal = 18.dp),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StorageShortcut(
-                    title = "Main storage",
+                    title = stringResource(R.string.m3c_main_storage),
                     subtitle = "/storage/emulated/0/",
-                    iconLabel = "Внутренняя память",
+                    iconLabel = stringResource(R.string.m3c_internal_storage),
                     icon = { Icon(Icons.Filled.Storage, contentDescription = null, tint = ExplorashBlue) },
                     modifier = Modifier.weight(1f),
                     onClick = onOpenMainStorage,
                 )
                 StorageShortcut(
-                    title = "Downloads",
-                    subtitle = "Загрузки устройства",
-                    iconLabel = "Загрузки",
+                    title = stringResource(R.string.m3c_downloads),
+                    subtitle = stringResource(R.string.m3c_device_downloads),
+                    iconLabel = stringResource(R.string.m3c_downloads),
                     icon = { Icon(Icons.Filled.Download, contentDescription = null, tint = ExplorashBlue) },
                     modifier = Modifier.weight(1f),
                     onClick = onOpenDownloads,
@@ -156,8 +158,8 @@ fun ExplorashDashboard(
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Folder, contentDescription = null)
                     Column(Modifier.padding(start = 12.dp)) {
-                        Text("Общий доступ Android", fontWeight = FontWeight.SemiBold)
-                        Text("Проводник читает реальные файлы и папки.",
+                        Text(stringResource(R.string.m3c_android_shared_storage), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.m3c_real_files_description),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }

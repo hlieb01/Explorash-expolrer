@@ -27,7 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.explorash.app.R
 
 @Composable
 fun AllFilesAccessGate(content: @Composable () -> Unit) {
@@ -55,10 +57,10 @@ fun AllFilesAccessGate(content: @Composable () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
             )
             Spacer(Modifier.height(16.dp))
-            Text("Разрешите доступ ко всем файлам", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.m3c_permission_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             Text(
-                "Explorash использует системное разрешение Android, чтобы показывать и управлять файлами в общем хранилище. Разрешение можно отозвать в любой момент в настройках приложения.",
+                stringResource(R.string.m3c_permission_explanation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -74,7 +76,7 @@ fun AllFilesAccessGate(content: @Composable () -> Unit) {
                     settingsLauncher.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                 }
             }) {
-                Text("Разрешить доступ ко всем файлам")
+                Text(stringResource(R.string.m3c_permission_button))
             }
         }
     }
